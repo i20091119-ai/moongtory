@@ -226,7 +226,7 @@
   // 차시 함수가 돌려준 블록을 활동 목록과 차례대로 짝지어, 고른 활동만 보여 준다.
   const RENDER = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5, 6: L6 };
   const blocksOf = l => { const acts = ACTS.filter(a => a.l === l), bs = RENDER[l](); if (bs.length !== acts.length) throw new Error(l + '차시 블록 수와 활동 목록이 다름'); return bs.map((b, i) => ({ a: acts[i], b })); };
-  const tag = ({ a, b }) => { b.querySelector('header').append(h('p', { class: 'note noprint' }, a.core ? '뼈대 활동' : '선택 활동', a.live ? ' · 함께' : '', ' · 약 ' + a.min + '분 · ', h('a', { href: '#/a/' + a.id, text: '이 활동만 열기' }))); return b; };
+  const tag = ({ a, b }) => { b.querySelector('header').append(App.meta(a)); return b; };
   const lessonRender = l => () => blocksOf(l).filter(x => chosen.has(x.a.id)).map(tag);
 
   App.start({
@@ -235,7 +235,7 @@
     footNote: '적은 내용은 이 기기에 저장됨 · 기록관에 올린 전만 서버에 남음(선생님이 지울 때까지)',
     viewNote: '초등학생이 강담운의 한시 「금릉잡시」를 읽고 쓴 전(傳)입니다. ○는 시에서 확인한 말, △는 짐작한 말입니다.',
     single: id => { const a = ACTS.find(x => x.id === id); if (!a) return null; const b = blocksOf(a.l).find(x => x.a.id === id); return [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: a.l + '차시 · ' + LESSONS[a.l - 1].han + ' ' + LESSONS[a.l - 1].name }), h('h2', { text: a.t })), tag(b)]; },
-    home: App.home({ img: D.street, alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어 보기 – 묻고 따지기 – 기록하여 남기기 · 배경은 상상해서 그린 그림' }),
+    home: App.home({ img: D.street, pos: 'center 70%', alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어\u00a0보기 – 묻고\u00a0따지기 – 기록하여\u00a0남기기', cap: '배경은 상상해서 그린 그림(ChatGPT)' }),
     lessons: LESSONS.map(L => Object.assign({}, L, { render: lessonRender(L.id) }))
   });
 })();

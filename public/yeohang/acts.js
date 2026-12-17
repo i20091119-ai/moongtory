@@ -1,12 +1,12 @@
 /* 지정과제 활동 목록. 학생 앱과 교사의 수업 짜기 화면이 함께 쓴다. 차례는 app.js의 차시별 블록 차례와 같아야 한다.
    core=뼈대(빼지 못함), min=예상 시간(분, 수업과정안 기준 · 시범 수업 전 추정), live=함께 하는 활동(올린 것은 반 안에 쌓이고 선생님이 지울 때까지 남음) */
 window.YEO_LESSONS = [
-  { id: 1, han: '閭', name: '들여다보기', title: '김해의 옛 흔적', goal: '김해에 남은 옛 흔적에서 궁금한 점을 찾아봅시다' },
-  { id: 2, han: '巷', name: '들춰내기', title: '옛사람이 남긴 글', goal: '옛 글을 읽고 그 글이 알려 주는 것을 찾아봅시다' },
-  { id: 3, han: '見', name: '견주어 보기', title: '두 사람, 두 자리', goal: '김해에 살았던 두 사람의 삶을 견주어 봅시다' },
-  { id: 4, han: '聞', name: '묻고 따지기', title: '시에서 만난 김해 사람들', goal: '시에서 19세기 김해 사람들의 생활 모습을 찾아봅시다' },
-  { id: 5, han: '誌', name: '기록하기 ①', title: '이름 없는 사람의 전(傳) 쓰기', goal: '시 속 이름 없는 사람의 전(傳)을 써 봅시다' },
-  { id: 6, han: '誌', name: '기록하기 ②', title: '여항인 기록관', goal: '우리가 기록한 사람을 근거 있는 모습으로 남겨 봅시다' }
+  { id: 1, han: '閭', name: '들여다보기', title: '김해의 옛 흔적', goal: '김해에 남은 옛 흔적에서 궁금한 점을 찾아봅시다', img: 'img/gaeksa.jpg', th: 'img/gaeksa.jpg' },
+  { id: 2, han: '巷', name: '들춰내기', title: '옛사람이 남긴 글', goal: '옛 글을 읽고 그 글이 알려 주는 것을 찾아봅시다', img: 'img/yeonjaru.jpg', th: 'img/yeonjaru.jpg' },
+  { id: 3, han: '見', name: '견주어 보기', title: '두 사람, 두 자리', goal: '김해에 살았던 두 사람의 삶을 견주어 봅시다', img: 'img/y3_two.jpg', th: 'img/th_y3.jpg' },
+  { id: 4, han: '聞', name: '묻고 따지기', title: '시에서 만난 김해 사람들', goal: '시에서 19세기 김해 사람들의 생활 모습을 찾아봅시다', img: 'img/g08_sinmun_market.jpg', th: 'img/g08_sinmun_market.jpg' },
+  { id: 5, han: '誌', name: '기록하기 ①', title: '이름 없는 사람의 전(傳) 쓰기', goal: '시 속 이름 없는 사람의 전(傳)을 써 봅시다', img: 'img/c5_jeon_writer.jpg', th: 'img/th_y5.jpg', flip: 1 },
+  { id: 6, han: '誌', name: '기록하기 ②', title: '여항인 기록관', goal: '우리가 기록한 사람을 근거 있는 모습으로 남겨 봅시다', img: 'img/c6_archive_table.jpg', th: 'img/th_y6.jpg', flip: 1 }
 ];
 window.YEO_ACTS = [
   { id: 'y1-term', l: 1, t: '낱말 풀이 · 여항', min: 2 },
