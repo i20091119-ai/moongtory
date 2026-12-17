@@ -2,6 +2,8 @@
 
 디지털 교육콘텐츠 교사연구협회 뭉클의 2026 역사 교사학습공동체 수업 웹앱.
 
+주소: https://moongtory.gnmc-swteacher.workers.dev
+
 - 지정과제 「여항인의 발자국」 1~6차시 (`/yeohang/`)
 - 자유과제 「역사 콘텐츠 따져 보기」 1~5차시 (`/literacy/`) · 활동 31개(뼈대 13 · 선택 18)
 - 선생님 화면 (`/teacher/`) · 가입, 로그인, 반 만들기, 수업 짜기
@@ -52,13 +54,13 @@ Cloudflare 쪽 설정(Workers → moongtory → 설정 → 변수 및 비밀):
 
 1. Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID
 2. 애플리케이션 유형: 웹 애플리케이션
-3. 승인된 자바스크립트 원본: 이 사이트 주소(예: `https://moongtory.<계정>.workers.dev`)
+3. 승인된 자바스크립트 원본: `https://moongtory.gnmc-swteacher.workers.dev`
 4. 만들어진 클라이언트 ID를 `GOOGLE_CLIENT_ID`에 넣는다. 클라이언트 보안 비밀번호는 쓰지 않는다.
 
 ### 그림
 
-그림 33장은 아직 저장소에 없다. 빌드할 때 예전 게시 주소(`history-c2f0e.web.app`)에서 받아 온다.
-`public/yeohang/img`, `public/literacy/img`에 그림을 올려 두면 받아 오지 않는다. 예전 주소를 내리기 전에 그림을 저장소에 올려야 한다.
+그림 33장은 `public/yeohang/img`, `public/literacy/img`에 있다.
+`scripts/prepare.mjs`는 `scripts/images.json`에 적힌 그림이 저장소에 없을 때만 예전 게시 주소(`history-c2f0e.web.app`)에서 받아 온다. 새 그림을 넣으면 `images.json`에도 이름을 적는다.
 
 ## 내 컴퓨터에서 돌려 보기
 
