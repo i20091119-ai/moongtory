@@ -228,8 +228,19 @@
     together(code => Live.duel(code, 'l5-duel', DUEL)), ask('점수보다 · 틀린 문제를 왜 틀렸는지 말해 보기'));
   R['l5-end'] = () => block('마무리', '다섯 시간 돌아보기', big('믿기 전에 · 출처를 캐고 · 견주어 보고 · 묻는다'), field('l5.change', '다섯 시간 전과 지금 · 역사 이야기를 볼 때 달라진 점', { rows: 3 }));
 
+  // 활동 머리 그림(ChatGPT로 그린 상상화)
+  const ART = {
+    'l1-log': ['s_kinds', '책과 교과서, 돋보기가 놓인 노트북, 텔레비전, 반짝이는 태블릿이 나란히 놓인 그림'],
+    'l2-four': ['s_four', '탐정 수첩 옆에 사람, 모래시계와 달력, 책을 보는 눈, 물음표 열쇠구멍이 그려진 카드 네 장'],
+    'l3-term': ['s_ai', '태블릿에서 떠오른 책이 안개처럼 흐려지고, 아이가 돋보기와 두꺼운 책을 들고 견주어 보는 그림'],
+    'l4-line': ['s_scale', '양팔저울 한쪽에 두루마리와 책, 다른 쪽에 종이비행기와 말풍선 종이를 올려놓고 두 아이가 들여다보는 그림'],
+    'l4-talk': ['s_talk', '두 아이가 마주 앉아 카드를 내밀며 묻고 답하고, 사이에 빈 말풍선 두 개가 떠 있는 그림'],
+    'l5-guide': ['s_steps5', '시냇물에 놓인 징검돌 다섯 개를 돋보기를 든 아이가 건너는 그림'],
+    'l5-rule': ['s_promise', '아이 세 명이 책상 위에 손을 한데 포개어 약속하는 그림'],
+    'l5-duel': ['s_duel', '두 모둠이 저마다 태블릿을 보며 머리를 맞대고 의논하는 그림']
+  };
   const meta = id => ACTS.find(a => a.id === id);
-  const one = id => { const a = meta(id); if (!a || !R[id]) return null; const b = R[id](); b.querySelector('header').append(h('p', { class: 'note noprint' }, a.core ? '뼈대 활동' : a.live ? '선택 활동 · 함께' : '선택 활동', ' · 약 ' + a.min + '분 · ', h('a', { href: '#/a/' + id, text: '이 활동만 열기' }))); return b; };
+  const one = id => { const a = meta(id); if (!a || !R[id]) return null; const b = R[id](); b.querySelector('header').append(App.meta(a)); if (ART[id]) b.querySelector('header').after(App.art('img/' + ART[id][0] + '.jpg', ART[id][1])); return b; };
   const lessonRender = l => () => { const ids = ACTS.filter(a => a.l === l && on(a.id) && R[a.id]).map(a => a.id); return ids.length ? ids.map(one) : [note('이 차시에는 고른 활동이 없음')]; };
 
   App.start({
@@ -238,7 +249,7 @@
     footNote: '적은 내용은 이 기기에 저장됨 · 함께 하는 활동에 올린 것만 우리 반에 보이고 선생님이 지울 때까지 남음',
     viewNote: '초등학생이 역사 콘텐츠의 출처를 캐고 다른 자료와 견주어 본 기록입니다.',
     single: id => { const a = meta(id), b = one(id); return b ? [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: a.l + '차시 · ' + LESSONS[a.l - 1].han + ' ' + LESSONS[a.l - 1].name }), h('h2', { text: a.t })), b] : null; },
-    home: App.home({ img: 'img/j0_compare_desk.jpg', alt: '교실 책상에서 옛 책과 옛 지도, 태블릿을 나란히 놓고 돋보기로 견주어 보는 초등학생 네 명을 그린 그림', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '다섯 걸음 · 5차시 · 모든 활동 보기', sub: '출처 · 견주기 · 묻기 · 배경은 상상해서 그린 그림(ChatGPT)' }),
+    home: App.home({ img: 'img/j0_compare_desk.jpg', side: 'right', alt: '교실 책상에서 옛 책과 옛 지도, 태블릿을 나란히 놓고 돋보기로 견주어 보는 초등학생 네 명을 그린 그림', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '다섯 걸음 · 5차시 · 모든 활동 보기', sub: '믿기 전에 · 출처를 캐고 · 견주어 보고 · 묻는다', cap: '배경은 상상해서 그린 그림(ChatGPT)' }),
     lessons: LESSONS.map(L => Object.assign({}, L, { render: lessonRender(L.id) }))
   });
 })();

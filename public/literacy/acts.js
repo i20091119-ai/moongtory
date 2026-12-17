@@ -1,11 +1,11 @@
 /* 자유과제 활동 목록. 학생 앱과 교사의 수업 짜기 화면이 함께 쓴다.
    core=뼈대(빼지 못함), min=예상 시간(분, 시범 수업 전 추정), needs=먼저 해야 하는 활동, live=함께 하는 활동(올린 것은 반 안에 쌓이고 선생님이 지울 때까지 남음) */
 window.LIT_LESSONS = [
-  { id: 1, han: '閭', name: '들여다보기', title: '내가 본 역사 콘텐츠', goal: '내가 본 역사 이야기는 어디에서 왔을까' },
-  { id: 2, han: '巷', name: '들춰내기', title: '출처 캐기', goal: '출처를 캐어 사료와 콘텐츠를 나누어 봅시다' },
-  { id: 3, han: '見', name: '견주어 보기', title: '사료 · 해설 · AI 답변', goal: '사료 · 해설 · AI 답변을 견주어 봅시다' },
-  { id: 4, han: '聞', name: '묻고 따지기', title: '왜 다르게 말할까', goal: '왜 다르게 말하는지 묻고 따져 봅시다' },
-  { id: 5, han: '誌', name: '기록하여 남기기', title: '검증 가이드와 카드 뉴스', goal: '검증 가이드와 카드 뉴스를 만들어 남겨 봅시다' }
+  { id: 1, han: '閭', name: '들여다보기', title: '내가 본 역사 콘텐츠', goal: '내가 본 역사 이야기는 어디에서 왔을까', img: 'img/l1_watch.jpg', th: 'img/th_l1.jpg' },
+  { id: 2, han: '巷', name: '들춰내기', title: '출처 캐기', goal: '출처를 캐어 사료와 콘텐츠를 나누어 봅시다', img: 'img/l2_trace.jpg', th: 'img/th_l2.jpg' },
+  { id: 3, han: '見', name: '견주어 보기', title: '사료 · 해설 · AI 답변', goal: '사료 · 해설 · AI 답변을 견주어 봅시다', img: 'img/l3_three.jpg', th: 'img/th_l3.jpg' },
+  { id: 4, han: '聞', name: '묻고 따지기', title: '왜 다르게 말할까', goal: '왜 다르게 말하는지 묻고 따져 봅시다', img: 'img/l4_debate.jpg', th: 'img/th_l4.jpg' },
+  { id: 5, han: '誌', name: '기록하여 남기기', title: '검증 가이드와 카드 뉴스', goal: '검증 가이드와 카드 뉴스를 만들어 남겨 봅시다', img: 'img/l5_cardnews.jpg', th: 'img/th_l5.jpg' }
 ];
 window.LIT_ACTS = [
   { id: 'l1-term', l: 1, t: '낱말 카드', min: 3 },
