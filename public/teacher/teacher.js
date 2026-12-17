@@ -68,7 +68,7 @@
           c.addEventListener('change', () => { c.checked ? picked.add(a.id) : picked.delete(a.id); draw(); });
           const lack = picked.has(a.id) ? (a.needs || []).filter(n => !picked.has(n)).map(n => ACTS.find(x => x.id === n).t) : [];
           return h('label', { class: (a.core ? 'core' : '') + (a.soon ? ' off' : '') }, c,
-            h('span', null, a.t, h('small', { text: a.core ? '뼈대 · 빼지 못함' : a.soon ? '준비 중' : '선택' }), lack.length ? h('small', { class: 'warn', text: '먼저 필요한 활동: ' + lack.join(' · ') }) : null),
+            h('span', null, a.t, h('small', { class: a.live ? 'together' : '', text: a.core ? '뼈대 · 빼지 못함' : a.soon ? '준비 중' : a.live ? '선택 · 함께 하는 활동(실시간 · 6시간 뒤 지워짐)' : '선택' }), lack.length ? h('small', { class: 'warn', text: '먼저 필요한 활동: ' + lack.join(' · ') }) : null),
             h('span', { class: 'min', text: '약 ' + a.min + '분' }));
         })];
     }));
@@ -78,8 +78,33 @@
       try { if (cls) await Api.put('/teacher/classes/' + cls.code, { title: title.input.value, plan }); else await Api.post('/teacher/classes', { title: title.input.value, course: 'literacy', plan }); done(); } catch (err) { msg.say(err.message); }
     }) });
     return h('section', { class: 'block' }, h('header', null, h('p', { class: 'eyebrow', text: '자유과제 · 역사 콘텐츠 따져 보기' }), h('h3', { text: cls ? cls.title + ' · 수업 구성 고치기' : '새 반 만들기' })),
-      h('p', { class: 'note', text: '뼈대 13개는 늘 들어감 · 선택 활동을 골라 차시를 채움 · 시간은 시범 수업 전 추정' }), title, body, msg,
+      h('p', { class: 'note', text: '뼈대 13개는 늘 들어감 · 선택 활동을 골라 차시를 채움 · 함께 하는 활동은 반 코드로 들어온 기기끼리 실시간으로 봄 · 시간은 시범 수업 전 추정' }), title, body, msg,
       h('div', { class: 'rowbtn' }, save, h('button', { type: 'button', class: 'btn ghost', text: '그만두기', onclick: done })));
+  }
+
+  // ---------- 함께 하는 활동 살피기(숨기기 · 지우기)
+  const liveText = it => it.kind === 'text' ? it.body : it.kind === 'choice' ? (Number(it.body) + 1) + '번 고름' : it.kind === 'counts' ? '갈래별 개수 ' + it.body : it.body + '점';
+  function livePanel(c) {
+    const out = h('div', { style: 'display:flex;flex-direction:column;gap:12px' }), msg = msgBox();
+    const acts = ACTS.filter(a => a.live && c.plan.acts.includes(a.id));
+    const act = async body => { try { draw(await Api.post('/teacher/live/' + c.code, body)); msg.say(''); } catch (e) { msg.say(e.message); } };
+    const draw = d => set(out, acts.map(a => {
+      const items = d.items.filter(it => it.act === a.id);
+      return h('div', { class: 'card' }, h('p', { class: 'k', text: a.l + '차시 · ' + a.t + ' · ' + items.length + '건' }),
+        items.length ? h('div', { class: 'wall' }, items.map(it => h('div', { class: 'post' + (it.hidden ? ' hid' : '') }, h('b', { text: it.team + (it.hidden ? ' · 숨김' : '') }), h('p', { text: liveText(it) }),
+          h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn ghost sm', text: it.hidden ? '다시 보이기' : '숨기기', onclick: () => act({ action: it.hidden ? 'show' : 'hide', id: it.id }) }),
+            h('button', { type: 'button', class: 'btn ghost sm', text: '지우기', onclick: () => act({ action: 'delete', id: it.id }) }))))) : h('p', { class: 'note', text: '올라온 것이 없음' }),
+        items.length ? h('div', { class: 'rowbtn' }, twice('이 활동 모두 지우기', () => act({ action: 'clear', act: a.id }))) : null);
+    }));
+    const panel = h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
+      h('p', { class: 'note', text: '반 코드로 들어온 기기가 올린 것 · 4초마다 새로 받음 · 숨긴 것은 학생 화면에서 사라짐 · 올린 지 6시간이 지나면 서버에서 지워짐' }), msg,
+      acts.length ? out : h('p', { class: 'note', text: '이 반은 함께 하는 활동을 고르지 않음 · ‘구성 고치기’에서 고를 수 있음' }),
+      acts.length ? h('div', { class: 'rowbtn' }, twice('이 반에 올라온 것 모두 지우기', () => act({ action: 'clear' }))) : null);
+    if (acts.length) {
+      const load = async () => { if (!panel.isConnected) return clearInterval(timer); if (document.hidden) return; try { draw(await Api.get('/teacher/live/' + c.code)); } catch (e) { msg.say(e.message); } };
+      const timer = setInterval(load, 4000); setTimeout(load, 60);
+    }
+    return panel;
   }
 
   // ---------- 내 반
@@ -96,7 +121,7 @@
         h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 복사', onclick: e => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { b.textContent = '복사됨'; }, () => { b.textContent = '길게 눌러 복사'; }); } }), h('a', { class: 'btn ghost sm', href: u, target: '_blank', rel: 'noopener', text: '학생 화면 열어 보기' }))))); };
       return h('div', { class: 'block', style: 'margin-top:0' }, h('div', { class: 'classrow' }, h('span', { class: 'code', text: c.code }),
         h('span', null, h('b', { text: c.title + (c.closed ? ' · 닫힘' : '') }), h('span', { class: 'note', style: 'display:block', text: '활동 ' + c.plan.acts.length + '개 · 차시별 ' + mins.join(' · ') + '분' })),
-        h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 · QR', onclick: showQr }), h('button', { type: 'button', class: 'btn ghost sm', text: '구성 고치기', onclick: () => openEditor(c) }),
+        h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 · QR', onclick: showQr }), h('button', { type: 'button', class: 'btn ghost sm', text: '함께 활동 보기', onclick: () => set(more, livePanel(c)) }), h('button', { type: 'button', class: 'btn ghost sm', text: '구성 고치기', onclick: () => openEditor(c) }),
           h('button', { type: 'button', class: 'btn ghost sm', text: c.closed ? '다시 열기' : '닫기', onclick: async () => { try { await Api.put('/teacher/classes/' + c.code, { closed: !c.closed }); dash(); } catch (err) { alertMsg.say(err.message); } } }),
           twice('삭제', async () => { try { await Api.del('/teacher/classes/' + c.code); dash(); } catch (err) { alertMsg.say(err.message); } }))), more);
     };
