@@ -1,0 +1,118 @@
+/* 선생님 화면: 가입 · 로그인 · 반 만들기 · 수업 짜기 */
+(() => {
+  const { h, set } = App;
+  const main = document.getElementById('main'), who = document.getElementById('who');
+  const ACTS = window.LIT_ACTS, LESSONS = window.LIT_LESSONS;
+  const LIMIT = 30; // 한 차시에서 활동에 쓰는 시간(분) 기준
+  const inp = (label, o = {}) => { const i = h('input', { type: o.type || 'text', maxlength: o.max || 40, placeholder: o.ph || '', autocomplete: o.auto || 'off', autocapitalize: 'off', spellcheck: 'false' }); if (o.value) i.value = o.value; const f = h('label', { class: 'f' }, h('span', { text: label }), i, o.help && h('small', { text: o.help })); f.input = i; return f; };
+  const msgBox = () => { const p = h('p', { class: 'msg', role: 'status', hidden: true }); p.say = (t, ok) => { p.hidden = !t; p.textContent = t || ''; p.className = 'msg' + (ok ? ' ok' : ''); }; return p; };
+  const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } };
+  const twice = (text, fn) => { let armed = false; const b = h('button', { type: 'button', class: 'btn ghost sm', text, onclick: () => { if (!armed) { armed = true; b.textContent = '한 번 더 누르면 ' + text; setTimeout(() => { armed = false; b.textContent = text; }, 4000); } else fn(b); } }); return b; };
+  const studentUrl = code => location.origin + '/literacy/?c=' + code;
+  let me = null;
+
+  // ---------- 가입 · 로그인
+  function authView(cfg) {
+    set(who);
+    let tab = 'login';
+    const box = h('div');
+    const draw = () => {
+      const msg = msgBox();
+      const id = inp('아이디', { ph: '영문 소문자 · 숫자 4~20자', max: 20, auto: 'username' });
+      const pw = inp('비밀번호', { type: 'password', max: 72, auto: tab === 'login' ? 'current-password' : 'new-password', help: tab === 'join' ? '8자 이상 · 다른 곳에서 쓰는 비밀번호는 쓰지 않기' : null });
+      const pw2 = inp('비밀번호 한 번 더', { type: 'password', max: 72, auto: 'new-password' });
+      const name = inp('표시 이름', { ph: '예: 명덕초 5학년 3반 담임', max: 20, help: '관리자에게 보이는 이름' });
+      const code = inp('가입 코드', { max: 40, help: '연구회에서 받은 코드' });
+      const go = h('button', { type: 'submit', class: 'btn', text: tab === 'login' ? '로그인' : '가입하기' });
+      const form = h('form', { class: 'block narrow', onsubmit: e => { e.preventDefault(); busy(go, async () => {
+        try {
+          if (tab === 'join') {
+            if (pw.input.value !== pw2.input.value) return msg.say('비밀번호 두 칸이 서로 다릅니다.');
+            await Api.post('/teacher/signup', { loginId: id.input.value, password: pw.input.value, name: name.input.value, code: code.input.value });
+          } else await Api.post('/teacher/login', { loginId: id.input.value, password: pw.input.value });
+          boot();
+        } catch (err) { msg.say(err.message); }
+      }); } },
+        h('div', { class: 'tabs', role: 'group', 'aria-label': '로그인 또는 가입' }, [['login', '로그인'], ['join', '처음 가입']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(tab === k), text: t, onclick: () => { tab = k; draw(); } }))),
+        tab === 'join' && !cfg.signupOpen ? h('p', { class: 'msg', text: '지금은 가입을 받지 않습니다. 관리자에게 문의해 주세요.' }) : null,
+        id, tab === 'join' ? name : null, pw, tab === 'join' ? [pw2, code] : null, msg, h('div', { class: 'rowbtn' }, go));
+      set(box, form);
+    };
+    draw();
+    set(main, h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: '선생님만 쓰는 화면' }), h('h2', { text: '로그인' })), box,
+      h('p', { class: 'note', style: 'margin-top:12px', text: '학생은 로그인하지 않음 · 선생님이 알려 준 반 주소나 반 코드로 들어감' }));
+  }
+
+  // ---------- 비밀번호 바꾸기
+  function pwForm(forced) {
+    const msg = msgBox(), old = inp(forced ? '받은 임시 비밀번호' : '지금 비밀번호', { type: 'password', max: 72, auto: 'current-password' }), pw = inp('새 비밀번호', { type: 'password', max: 72, auto: 'new-password', help: '8자 이상' }), pw2 = inp('새 비밀번호 한 번 더', { type: 'password', max: 72, auto: 'new-password' });
+    const go = h('button', { type: 'submit', class: 'btn', text: '비밀번호 바꾸기' });
+    return h('form', { class: 'block narrow', onsubmit: e => { e.preventDefault(); busy(go, async () => {
+      if (pw.input.value !== pw2.input.value) return msg.say('새 비밀번호 두 칸이 서로 다릅니다.');
+      try { await Api.post('/teacher/password', { old: old.input.value, password: pw.input.value }); if (forced) boot(); else { msg.say('바꿨습니다.', true); old.input.value = pw.input.value = pw2.input.value = ''; } } catch (err) { msg.say(err.message); }
+    }); } }, h('header', null, h('h3', { text: forced ? '새 비밀번호 정하기' : '비밀번호 바꾸기' })), forced && h('p', { class: 'note', text: '관리자가 비밀번호를 초기화했음 · 새 비밀번호를 정해야 이어서 쓸 수 있음' }), old, pw, pw2, msg, h('div', { class: 'rowbtn' }, go));
+  }
+
+  // ---------- 수업 짜기
+  const sumOf = (ids, l) => ACTS.filter(a => a.l === l && ids.has(a.id)).reduce((s, a) => s + a.min, 0);
+  function editor(cls, done) {
+    const picked = new Set(cls ? cls.plan.acts : []);
+    ACTS.filter(a => a.core).forEach(a => picked.add(a.id));
+    const title = inp('반 이름', { ph: '예: 5학년 3반', max: 30, value: cls ? cls.title : '', help: '학생 화면 위쪽에 보임 · 학생 이름은 적지 않기' });
+    const msg = msgBox(), body = h('div', { class: 'plan' });
+    const draw = () => set(body, LESSONS.map(L => {
+      const total = sumOf(picked, L.id);
+      return [h('div', { class: 'lessonhead' }, h('span', { text: L.id + '차시 · ' + L.han + ' ' + L.name }), h('span', { class: 'total' + (total > LIMIT ? ' over' : ''), text: '고른 활동 ' + total + '분 / 기준 ' + LIMIT + '분' + (total > LIMIT ? ' · 넘침' : '') })),
+        ACTS.filter(a => a.l === L.id).map(a => {
+          const c = h('input', { type: 'checkbox' }); c.checked = picked.has(a.id); c.disabled = !!(a.core || a.soon);
+          c.addEventListener('change', () => { c.checked ? picked.add(a.id) : picked.delete(a.id); draw(); });
+          const lack = picked.has(a.id) ? (a.needs || []).filter(n => !picked.has(n)).map(n => ACTS.find(x => x.id === n).t) : [];
+          return h('label', { class: (a.core ? 'core' : '') + (a.soon ? ' off' : '') }, c,
+            h('span', null, a.t, h('small', { text: a.core ? '뼈대 · 빼지 못함' : a.soon ? '준비 중' : '선택' }), lack.length ? h('small', { class: 'warn', text: '먼저 필요한 활동: ' + lack.join(' · ') }) : null),
+            h('span', { class: 'min', text: '약 ' + a.min + '분' }));
+        })];
+    }));
+    draw();
+    const save = h('button', { type: 'button', class: 'btn', text: cls ? '고친 구성 저장' : '반 만들기', onclick: () => busy(save, async () => {
+      const plan = { acts: ACTS.filter(a => picked.has(a.id) && !a.soon).map(a => a.id) };
+      try { if (cls) await Api.put('/teacher/classes/' + cls.code, { title: title.input.value, plan }); else await Api.post('/teacher/classes', { title: title.input.value, course: 'literacy', plan }); done(); } catch (err) { msg.say(err.message); }
+    }) });
+    return h('section', { class: 'block' }, h('header', null, h('p', { class: 'eyebrow', text: '자유과제 · 역사 콘텐츠 따져 보기' }), h('h3', { text: cls ? cls.title + ' · 수업 구성 고치기' : '새 반 만들기' })),
+      h('p', { class: 'note', text: '뼈대 13개는 늘 들어감 · 선택 활동을 골라 차시를 채움 · 시간은 시범 수업 전 추정' }), title, body, msg,
+      h('div', { class: 'rowbtn' }, save, h('button', { type: 'button', class: 'btn ghost', text: '그만두기', onclick: done })));
+  }
+
+  // ---------- 내 반
+  async function dash() {
+    set(who, h('span', { text: me.name + ' (' + me.loginId + ')' }), h('button', { type: 'button', class: 'btn ghost sm', text: '로그아웃', onclick: async () => { try { await Api.post('/logout', { kind: 'teacher' }); } catch (e) {} boot(); } }));
+    if (me.mustChange) return set(main, h('div', { class: 'lead' }, h('h2', { text: '비밀번호를 새로 정해 주세요' })), pwForm(true));
+    let classes = [];
+    try { classes = (await Api.get('/teacher/classes')).classes; } catch (err) { return set(main, h('p', { class: 'msg', style: 'margin-top:24px', text: err.message })); }
+    const area = h('div'), listEl = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+    const openEditor = cls => { set(area, editor(cls, dash)); area.scrollIntoView({ behavior: 'smooth' }); };
+    const row = c => {
+      const ids = new Set(c.plan.acts), mins = LESSONS.map(L => sumOf(ids, L.id)), u = studentUrl(c.code), more = h('div');
+      const showQr = () => { const svg = App.share.qr(u); if (svg.setAttribute) svg.setAttribute('aria-label', c.title + ' 반으로 들어가는 QR 코드'); set(more, h('div', { class: 'qr' }, svg, h('div', { style: 'flex:1 1 240px;display:flex;flex-direction:column;gap:8px' }, h('p', { class: 'url', text: u }),
+        h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 복사', onclick: e => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { b.textContent = '복사됨'; }, () => { b.textContent = '길게 눌러 복사'; }); } }), h('a', { class: 'btn ghost sm', href: u, target: '_blank', rel: 'noopener', text: '학생 화면 열어 보기' }))))); };
+      return h('div', { class: 'block', style: 'margin-top:0' }, h('div', { class: 'classrow' }, h('span', { class: 'code', text: c.code }),
+        h('span', null, h('b', { text: c.title + (c.closed ? ' · 닫힘' : '') }), h('span', { class: 'note', style: 'display:block', text: '활동 ' + c.plan.acts.length + '개 · 차시별 ' + mins.join(' · ') + '분' })),
+        h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 · QR', onclick: showQr }), h('button', { type: 'button', class: 'btn ghost sm', text: '구성 고치기', onclick: () => openEditor(c) }),
+          h('button', { type: 'button', class: 'btn ghost sm', text: c.closed ? '다시 열기' : '닫기', onclick: async () => { try { await Api.put('/teacher/classes/' + c.code, { closed: !c.closed }); dash(); } catch (err) { alertMsg.say(err.message); } } }),
+          twice('삭제', async () => { try { await Api.del('/teacher/classes/' + c.code); dash(); } catch (err) { alertMsg.say(err.message); } }))), more);
+    };
+    const alertMsg = msgBox();
+    set(listEl, classes.length ? classes.map(row) : h('p', { class: 'note', text: '아직 만든 반이 없음' }));
+    set(main, h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: '내 반 ' + classes.length + '개' }), h('h2', { text: '수업 짜기' })),
+      h('p', { class: 'note', text: '반을 만들면 여섯 글자 반 코드가 생김 · 학생은 반 주소(QR)나 첫 화면의 반 코드 칸으로 들어옴 · 닫은 반은 학생 화면에 ‘닫힘’ 표시' }),
+      alertMsg, listEl, h('div', { class: 'rowbtn', style: 'margin-top:16px' }, h('button', { type: 'button', class: 'btn', text: '새 반 만들기', onclick: () => openEditor(null) })), area,
+      h('details', { class: 'fold', style: 'margin-top:24px' }, h('summary', { text: '비밀번호 바꾸기' }), pwForm(false)));
+  }
+
+  async function boot() {
+    let cfg;
+    try { cfg = await Api.get('/config'); me = (await Api.get('/me')).teacher; }
+    catch (err) { return set(main, h('p', { class: 'msg', style: 'margin-top:24px', text: '서버에 닿지 못했습니다 · ' + err.message })); }
+    me ? dash() : authView(cfg);
+  }
+  boot();
+})();
