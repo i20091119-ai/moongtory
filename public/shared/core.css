@@ -195,3 +195,17 @@ input[type=password]{width:100%;border:2px solid var(--line);border-radius:10px;
 .narrow{max-width:520px;}
 .lessonhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;font-weight:700;}
 .who{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--soft);}
+
+/* 함께 하는 활동 */
+.live{display:flex;flex-direction:column;gap:12px;}
+.wall{display:flex;flex-direction:column;gap:8px;max-height:440px;overflow:auto;}
+.post{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px 44px 8px 12px;}
+.post.mine,.rank.mine{border-color:var(--accent);}
+.post.hid{opacity:.5;}
+.post b{display:block;font-size:13px;color:var(--accent);}
+.post p{overflow-wrap:anywhere;}
+.post .del{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer;}
+.rank{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:8px 12px;}
+.rank i{font-family:var(--serif);font-style:normal;font-weight:800;font-size:20px;color:var(--accent);text-align:center;}
+.rank span{font-weight:700;white-space:nowrap;}
+.plan small.together{color:var(--ok);font-weight:700;}

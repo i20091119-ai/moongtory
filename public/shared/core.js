@@ -195,7 +195,7 @@ const App = (() => {
     set(nav, ...CFG.lessons.map(l => h('a', { href: '#/' + l.id, class: on === l.id ? 'on' : '', 'aria-current': on === l.id ? 'page' : null }, h('i', { text: l.han }), l.id + '차시 ' + l.name)));
     let armed = false;
     const reset = h('button', { type: 'button', class: 'btn ghost sm', text: '적은 것 모두 지우기', onclick: () => { if (!armed) { armed = true; reset.textContent = '한 번 더 누르면 지워짐'; setTimeout(() => { armed = false; reset.textContent = '적은 것 모두 지우기'; }, 4000); } else { store.clear(); armed = false; render(true); } } });
-    set(main, ...nodes, h('div', { class: 'foot' }, h('span', { text: '적은 내용은 이 기기에만 저장됨 · 이름과 얼굴 사진은 적지 않기 · 그림은 상상해서 그린 것(ChatGPT)' }),
+    set(main, ...nodes, h('div', { class: 'foot' }, h('span', { text: (CFG.footNote || '적은 내용은 이 기기에만 저장됨') + ' · 이름과 얼굴 사진은 적지 않기 · 그림은 상상해서 그린 것(ChatGPT)' }),
       h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn ghost sm', text: '인쇄 · PDF 저장', onclick: () => window.print() }), reset)));
     const cur = nav.querySelector('.on'); if (!keep && cur) nav.scrollLeft = Math.max(0, cur.offsetLeft - 16);
     if (!keep) window.scrollTo(0, 0);
