@@ -181,7 +181,11 @@ const App = (() => {
     const main = document.getElementById('main'), nav = document.getElementById('nav');
     const hash = location.hash || '#/';
     let nodes, on = null;
-    if (hash.startsWith('#v=')) {
+    if (CFG.record) { // 서버에 올린 글 카드 하나(짧은 주소로 들어옴)
+      const d = CFG.record.doc;
+      nodes = d ? [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: CFG.title + ' · 기록 보기' }), h('h2', { text: d.t || '기록' })), paper({ t: d.t, by: CFG.record.team, parts: d.parts, meta: d.meta }), note(CFG.viewNote || ''), h('p', { class: 'note' }, h('a', { href: location.pathname, text: CFG.title + ' 처음으로' }))]
+        : [h('div', { class: 'lead' }, h('h2', { text: '찾을 수 없는 기록' })), note('선생님이 내렸거나 주소가 잘못됨'), h('p', { class: 'note' }, h('a', { href: location.pathname, text: CFG.title + ' 처음으로' }))];
+    } else if (hash.startsWith('#v=')) {
       const d = share.read(hash);
       nodes = d ? [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: CFG.title + ' · 기록 보기' }), h('h2', { text: d.t || '기록' })), paper(d), note(CFG.viewNote || '')] : [h('div', { class: 'lead' }, h('h2', { text: '주소가 잘려서 글을 열 수 없음' })), note('주소 전체를 다시 복사해서 열기.')];
     } else {
