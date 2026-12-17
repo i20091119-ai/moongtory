@@ -5,6 +5,11 @@
   let cls = null, record = null;
   if (/^[A-Z0-9]{10}$/.test(token)) { try { record = await Api.get('/record/' + token); } catch (e) { record = {}; } }
   else if (/^[A-Z0-9]{6}$/.test(code)) { try { cls = await Api.get('/class/' + code); if (cls.course !== 'yeohang') cls = null; } catch (e) {} }
+  const ACTS = window.YEO_ACTS, LESSONS = window.YEO_LESSONS;
+  // 활동을 고르기 전에 만든 반(기록관만 적힌 반)은 모든 활동을 보여 준다.
+  const legacy = cls && !cls.plan.acts.some(a => /^y[1-6]-/.test(a));
+  const chosen = new Set(cls && !legacy ? cls.plan.acts : ACTS.map(a => a.id));
+  ACTS.filter(a => a.core).forEach(a => chosen.add(a.id));
   const { h, block, note, ask, cards, guide, fold, fig, list, table, two, reveal, field, choice, checks, sorter, rows, filled, poem, pager, paper, sharePanel, store } = App;
   const D = window.DATA;
   const SRC_KANG = '풀이: 이성혜, 『그대 그리움을 아는가-지재당 강담운의 시집』(2024)';
@@ -218,19 +223,19 @@
       choice('l6.self', '사료에서 찾은 것과 짐작한 것을 나누어 썼나요', ['잘함', '보통', '더 해 보기']))
   ];
 
+  // 차시 함수가 돌려준 블록을 활동 목록과 차례대로 짝지어, 고른 활동만 보여 준다.
+  const RENDER = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5, 6: L6 };
+  const blocksOf = l => { const acts = ACTS.filter(a => a.l === l), bs = RENDER[l](); if (bs.length !== acts.length) throw new Error(l + '차시 블록 수와 활동 목록이 다름'); return bs.map((b, i) => ({ a: acts[i], b })); };
+  const tag = ({ a, b }) => { b.querySelector('header').append(h('p', { class: 'note noprint' }, a.core ? '뼈대 활동' : '선택 활동', a.live ? ' · 함께' : '', ' · 약 ' + a.min + '분 · ', h('a', { href: '#/a/' + a.id, text: '이 활동만 열기' }))); return b; };
+  const lessonRender = l => () => blocksOf(l).filter(x => chosen.has(x.a.id)).map(tag);
+
   App.start({
     ns: 'yeohang', title: '여항인의 발자국', sub: '김해의 보통 사람을 찾아 기록하기 · 5~6학년 사회',
     record, badge: cls ? cls.title + ' · ' + cls.code + (cls.closed ? ' · 닫힘' : '') : (code && !token ? '반 코드 ' + code + ' 못 찾음' : null),
     footNote: '적은 내용은 이 기기에 저장됨 · 기록관에 올린 전만 서버에 남음(선생님이 지울 때까지)',
     viewNote: '초등학생이 강담운의 한시 「금릉잡시」를 읽고 쓴 전(傳)입니다. ○는 시에서 확인한 말, △는 짐작한 말입니다.',
-    home: App.home({ img: D.street, alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어 보기 – 묻고 따지기 – 기록하여 남기기 · 배경은 상상해서 그린 그림' }),
-    lessons: [
-      { id: 1, han: '閭', name: '들여다보기', title: '김해의 옛 흔적', goal: '김해에 남은 옛 흔적에서 궁금한 점을 찾아봅시다', render: L1 },
-      { id: 2, han: '巷', name: '들춰내기', title: '옛사람이 남긴 글', goal: '옛 글을 읽고 그 글이 알려 주는 것을 찾아봅시다', render: L2 },
-      { id: 3, han: '見', name: '견주어 보기', title: '두 사람, 두 자리', goal: '김해에 살았던 두 사람의 삶을 견주어 봅시다', render: L3 },
-      { id: 4, han: '聞', name: '묻고 따지기', title: '시에서 만난 김해 사람들', goal: '시에서 19세기 김해 사람들의 생활 모습을 찾아봅시다', render: L4 },
-      { id: 5, han: '誌', name: '기록하기 ①', title: '이름 없는 사람의 전(傳) 쓰기', goal: '시 속 이름 없는 사람의 전(傳)을 써 봅시다', render: L5 },
-      { id: 6, han: '誌', name: '기록하기 ②', title: '여항인 기록관', goal: '우리가 기록한 사람을 근거 있는 모습으로 남겨 봅시다', render: L6 }
-    ]
+    single: id => { const a = ACTS.find(x => x.id === id); if (!a) return null; const b = blocksOf(a.l).find(x => x.a.id === id); return [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: a.l + '차시 · ' + LESSONS[a.l - 1].han + ' ' + LESSONS[a.l - 1].name }), h('h2', { text: a.t })), tag(b)]; },
+    home: App.home({ img: D.street, alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어 보기 – 묻고 따지기 – 기록하여 남기기 · 배경은 상상해서 그린 그림' }),
+    lessons: LESSONS.map(L => Object.assign({}, L, { render: lessonRender(L.id) }))
   });
 })();
