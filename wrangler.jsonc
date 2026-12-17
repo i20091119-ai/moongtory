@@ -5,6 +5,7 @@
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "moongtory-db", "database_id": "38de8f37-f562-480d-a795-afc95445ee4f" }],
+  "triggers": { "crons": ["*/30 * * * *"] },
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": true }
