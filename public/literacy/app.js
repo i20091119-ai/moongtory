@@ -1,4 +1,4 @@
-/* 자유과제 '역사 콘텐츠 따져 보기' — 활동 31개 가운데 선생님이 고른 것만 보여 준다.
+/* 자유과제 '역사 콘텐츠 따져 보기' — 활동 35개 가운데 선생님이 고른 것만 보여 준다.
    주소에 ?c=반코드 가 있으면 그 반의 수업 구성을 서버에서 받아 오고, 없으면 모든 활동을 보여 준다. */
 (async () => {
   const { h, set, block, note, ask, cards, guide, fold, fig, list, table, two, field, choice, checks, sorter, rows, filled, paper, sharePanel, store } = App;
@@ -20,6 +20,8 @@
   const on = id => chosen.has(id);
 
   const R = {};
+  // 함께 하는 활동은 반 코드로 들어왔을 때만 열린다
+  const together = make => (cls ? (cls.closed ? note('선생님이 닫은 반 · 함께 하는 활동은 멈춤') : make(cls.code)) : note('반 코드로 들어와야 함께 할 수 있음 · 선생님 화면에서 반을 만들면 반 주소가 생김'));
   // ---------- 1차시
   R['l1-term'] = () => block('낱말 풀이', '콘텐츠 · 출처 · 생성형 AI',
     cards([{ k: '콘텐츠', h: '보고 듣고 읽는 것', s: '영상 · 글 · 그림 · AI 답변' }, { k: '출처', h: '처음 나온 곳', s: '누가 · 언제 만들었나' }, { k: '생성형 AI', h: '지어서 답하는 프로그램', s: '물으면 글 · 그림을 만들어 줌', hot: 1 }]),
@@ -40,6 +42,11 @@
     drawTally();
     return block('활동', '네 갈래로 나누기', box, note('어느 갈래가 좋고 나쁜지는 따지지 않음 · 책에도 틀린 내용이, 영상에도 좋은 내용이 있을 수 있음'));
   };
+  R['l1-team'] = () => block('함께 · 실시간', '우리 반 갈래 모으기', note('내 콘텐츠 일지의 갈래별 개수를 보내 반 전체로 더하기 · 무엇을 봤는지는 보내지 않고 개수만 보냄'),
+    together(code => Live.tally(code, 'l1-team', KINDS, () => { const d = filled('l1.log', ['what', 'where', 'by']); return KINDS.map(k => Math.min(50, d.filter(r => r.where === k).length)); })),
+    ask('우리 반은 역사 이야기를 어디에서 가장 많이 만날까'));
+  R['l1-wall'] = () => block('함께 · 실시간', '질문 벽', note('궁금한 점을 한 줄로 올리고 다른 모둠의 질문 읽기'),
+    together(code => Live.wall(code, 'l1-wall', { label: '궁금한 점', ph: '예: 만든 사람을 모르는 영상은 믿어도 될까' })));
   R['l1-q'] = () => block('활동', '궁금한 점', big('만든 사람을 모르는 이야기 · 믿어도 될까'), field('l1.q', '내 생각과 궁금한 점', { rows: 3 }), note('다음 시간 · 출처 캐기'));
 
   // ---------- 2차시
@@ -94,6 +101,9 @@
     choice('l3.c1', '두 해설을 보고 알 수 있는 것', ['가가 맞음', '나가 맞음', '둘 다 맞을 수는 없음 · 아직 모름']),
     field('l3.c1how', '어느 쪽이 맞는지 알려면 무엇을 찾아봐야 할까', { ph: '예: 그때 신문 · 절의 기록' }),
     guide('선생님들도 어느 쪽이 맞는지 확정하지 못해 수업 자료에는 ‘일제 강점기에 헐렸다’고만 적었습니다. 사람이 쓴 해설에도 서로 다른 내용이 있다는 점을 짚습니다. 해설 내용은 바뀔 수 있으므로 수업 전에 다시 확인합니다.'));
+  R['l3-vote'] = () => block('함께 · 실시간', '사례 1 · 우리 반 생각', note('두 해설(1932년 · 1938년)을 보고 하나 고르기 · 다시 누르면 바뀜'),
+    together(code => Live.vote(code, 'l3-vote', ['가(1932년)가 맞음', '나(1938년)가 맞음', '둘 다 맞을 수는 없음 · 아직 모름'])),
+    ask('많이 고른 쪽이 맞는 것은 아님 · 근거로 정함'));
   R['l3-c2'] = () => block('사례 2', '분산성은 언제 쌓았을까',
     two(fig('img/real_bunsan.jpg', '산등성이를 따라 돌로 쌓은 분산성 성벽 사진', '실제 사진 · 문화재청, 공공누리 제1유형'),
       col(sorter('l3.c2', [
@@ -158,6 +168,10 @@
       field('l4.say', '짝에게 뽑힌 말로 묻고 · 들은 답 적기', { rows: 3 }), ask('사람이 아니라 내용을 따지기'));
   };
 
+  R['l4-talk'] = () => block('함께 · 실시간', '따지는 말 주고받기', note('3차시 사례를 놓고 다른 모둠에게 묻고 답하기 · 말머리를 고르고 뒤를 이어 쓰기'),
+    together(code => Live.wall(code, 'l4-talk', { label: '묻는 말 · 답하는 말', ph: '예: 연자루가 1932년에 헐렸다는', stems: SAY.map(x => x[0]) })),
+    ask('사람이 아니라 내용을 따지기'));
+
   // ---------- 5차시
   const STEPS = [['閭', '들여다보기', '무엇을 어디서 봤나'], ['巷', '들춰내기', '누가 언제 만들었나'], ['見', '견주어 보기', '다른 곳은 뭐라고 하나'], ['聞', '묻고 따지기', '왜 다르게 말하나'], ['誌', '기록하여 남기기', '무엇을 확인했나']];
   R['l5-guide'] = () => block('활동', '검증 다섯 걸음',
@@ -194,15 +208,32 @@
     checks('l5.rule', ['출처를 적었음 · 본 곳 · 만든 사람 · 때', 'AI로 만든 것은 밝혔음 · 예: 상상해서 그린 그림', '남을 깎아내리지 않고 내용만 따졌음', '확인한 것과 짐작한 것을 나누어 썼음']));
   const AXES = ['출처를 확인하고 둘 이상의 자료로 견주어 보았나', 'AI가 만든 것이 틀릴 수 있음을 알고 사료와 견주어 보았나', '서로 다르게 말하는 까닭을 근거를 들어 설명했나', '확인한 것을 출처를 밝혀 만들고 나누었나'];
   R['l5-self'] = () => block('돌아보기', '네 가지 기준으로 스스로 점검', AXES.map((t, i) => choice('l5.self.' + i, t, ['잘함', '보통', '더 해 보기'])));
+  const DUEL = [
+    { q: '강담운이 조선 후기에 쓴 「연자루」 시', c: KIND4, a: 0, why: '그때 사람이 남긴 것' },
+    { q: '연구 기관이 요즘 쓴 문화유산 해설', c: KIND4, a: 1, why: '사료를 보고 쓴 것' },
+    { q: '2008년에 찍은 수로왕릉 사진', c: KIND4, a: 2, why: '찍은 때의 모습' },
+    { q: 'ChatGPT가 2026년에 그린 연자루 그림', c: KIND4, a: 3, why: '프로그램이 지은 것' },
+    { q: '“분산성은 1871년에 쌓았다”는 말의 기준', c: ['처음 쌓은 때', '다시 쌓은 때'], a: 1, why: '지금 성벽을 다시 쌓은 해' },
+    { q: '연자루가 헐린 해가 해설마다 1932년과 1938년으로 다름', c: SORTS, a: 0, why: '둘 중 하나는 틀림' },
+    { q: '분산성을 쌓은 때를 ‘처음’과 ‘다시’로 다르게 말함', c: SORTS, a: 1, why: '기준의 차이' },
+    { q: 'AI가 시에 없는 지붕과 기둥을 채워 그림', c: SORTS, a: 3, why: '사료에 없는 것을 채움' },
+    { q: '같은 사료를 보고 내린 다른 풀이', c: ['달라도 됨', '안 됨'], a: 0, why: '근거가 있음' },
+    { q: '근거 없이 있었던 일을 없었다고 하기', c: ['달라도 됨', '안 됨'], a: 1, why: '근거가 없음' },
+    { q: '처음 쌓은 때와 다시 쌓은 때 가운데 하나를 기준으로 말하기', c: ['달라도 됨', '안 됨'], a: 0, why: '기준을 밝히면 됨' },
+    { q: '남을 깎아내리려고 지어낸 이야기', c: ['달라도 됨', '안 됨'], a: 1, why: '지어낸 것' }
+  ];
+  R['l5-duel'] = () => block('함께 · 실시간', '되짚기 대결', note('다섯 시간에 다룬 것 12문제 · 모둠이 의논해 고르기 · 빠르기는 재지 않음'),
+    together(code => Live.duel(code, 'l5-duel', DUEL)), ask('점수보다 · 틀린 문제를 왜 틀렸는지 말해 보기'));
   R['l5-end'] = () => block('마무리', '다섯 시간 돌아보기', big('믿기 전에 · 출처를 캐고 · 견주어 보고 · 묻는다'), field('l5.change', '다섯 시간 전과 지금 · 역사 이야기를 볼 때 달라진 점', { rows: 3 }));
 
   const meta = id => ACTS.find(a => a.id === id);
-  const one = id => { const a = meta(id); if (!a || !R[id]) return null; const b = R[id](); b.querySelector('header').append(h('p', { class: 'note noprint' }, a.core ? '뼈대 활동' : '선택 활동', ' · 약 ' + a.min + '분 · ', h('a', { href: '#/a/' + id, text: '이 활동만 열기' }))); return b; };
+  const one = id => { const a = meta(id); if (!a || !R[id]) return null; const b = R[id](); b.querySelector('header').append(h('p', { class: 'note noprint' }, a.core ? '뼈대 활동' : a.live ? '선택 활동 · 함께' : '선택 활동', ' · 약 ' + a.min + '분 · ', h('a', { href: '#/a/' + id, text: '이 활동만 열기' }))); return b; };
   const lessonRender = l => () => { const ids = ACTS.filter(a => a.l === l && on(a.id) && R[a.id]).map(a => a.id); return ids.length ? ids.map(one) : [note('이 차시에는 고른 활동이 없음')]; };
 
   App.start({
     ns: 'literacy', title: '역사 콘텐츠 따져 보기', sub: 'AI 시대 역사 리터러시 · 5~6학년 국어 · 사회',
     badge: cls ? cls.title + ' · ' + cls.code + (cls.closed ? ' · 닫힘' : '') : (code ? '반 코드 ' + code + ' 못 찾음 · 전체 보기' : null),
+    footNote: '적은 내용은 이 기기에 저장됨 · 함께 하는 활동에 올린 것만 우리 반에 보이고 6시간 뒤 지워짐',
     viewNote: '초등학생이 역사 콘텐츠의 출처를 캐고 다른 자료와 견주어 본 기록입니다.',
     single: id => { const a = meta(id), b = one(id); return b ? [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: a.l + '차시 · ' + LESSONS[a.l - 1].han + ' ' + LESSONS[a.l - 1].name }), h('h2', { text: a.t })), b] : null; },
     home: App.home({ img: 'img/j0_compare_desk.jpg', alt: '교실 책상에서 옛 책과 옛 지도, 태블릿을 나란히 놓고 돋보기로 견주어 보는 초등학생 네 명을 그린 그림', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '다섯 걸음 · 5차시 · 모든 활동 보기', sub: '출처 · 견주기 · 묻기 · 배경은 상상해서 그린 그림(ChatGPT)' }),
