@@ -1,0 +1,17 @@
+{
+  "name": "moongtory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && wrangler dev",
+    "deploy": "node scripts/prepare.mjs && wrangler deploy"
+  },
+  "dependencies": {
+    "lz-string": "1.5.0",
+    "qrcode-generator": "1.4.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
+  }
+}

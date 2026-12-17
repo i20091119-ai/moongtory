@@ -1,0 +1,9 @@
+{
+  // 뭉클 역사 수업 웹앱. 화면 파일은 public, 서버 코드는 src.
+  "name": "moongtory",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "moongtory-db", "database_id": "38de8f37-f562-480d-a795-afc95445ee4f" }],
+  "observability": { "enabled": true }
+}
