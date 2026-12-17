@@ -1,5 +1,10 @@
 /* 지정과제 '여항인의 발자국' 1~6차시 */
-(() => {
+(async () => {
+  // 반 코드(?c=)로 들어오면 여항인 기록관을 쓸 수 있고, 짧은 주소(?r=)로 들어오면 올린 전 하나만 보여 준다.
+  const qs = new URLSearchParams(location.search), code = (qs.get('c') || '').toUpperCase(), token = (qs.get('r') || '').toUpperCase();
+  let cls = null, record = null;
+  if (/^[A-Z0-9]{10}$/.test(token)) { try { record = await Api.get('/record/' + token); } catch (e) { record = {}; } }
+  else if (/^[A-Z0-9]{6}$/.test(code)) { try { cls = await Api.get('/class/' + code); if (cls.course !== 'yeohang') cls = null; } catch (e) {} }
   const { h, block, note, ask, cards, guide, fold, fig, list, table, two, reveal, field, choice, checks, sorter, rows, filled, poem, pager, paper, sharePanel, store } = App;
   const D = window.DATA;
   const SRC_KANG = '풀이: 이성혜, 『그대 그리움을 아는가-지재당 강담운의 시집』(2024)';
@@ -196,8 +201,11 @@
       ask('마르면서 갈라지지 않게 · 이음매를 눌러 붙이기')),
     block('활동 3', '기록 잇기',
       note('태그 = 가까이 대면 읽히는 작은 칩 · 기기를 대면 우리 모둠이 쓴 전이 열림'),
-      sharePanel(jeonObj),
-      guide('‘주소와 QR 코드 만들기’를 누르면 5차시에 쓴 전이 주소 안에 담깁니다. 이 주소를 태그 쓰기 앱으로 태그에 넣거나, QR 코드를 인쇄해 받침에 붙입니다. 전이 길면 작은 태그에는 들어가지 않으므로 주소 길이 안내를 보고 정합니다. 주소에 글이 그대로 들어가므로 학생 이름은 쓰지 않게 합니다.')),
+      cls && cls.plan.acts.includes('y-archive') ? (cls.closed ? note('선생님이 닫은 반 · 기록관 올리기는 멈춤') : Live.gallery(cls.code, 'y-archive', jeonObj, { label: '기록관에 올리기', title: '우리 반 여항인 기록관', open: true, link: t => location.origin + '/yeohang/?r=' + t }))
+        : note('반 코드로 들어오면 전을 기록관에 올리고 태그에 넣을 짧은 주소를 받을 수 있음 · 선생님 화면에서 지정과제 반을 만들면 반 주소가 생김'),
+      guide(['반 코드로 들어온 기기에서 ‘기록관에 올리기’를 누르면 5차시에 쓴 전이 서버에 저장되고 짧은 주소가 생깁니다. 짧은 주소는 작은 태그(NTAG213)에도 들어갑니다. 전을 고친 뒤 다시 올리면 같은 주소에 새 내용이 들어가므로 태그를 다시 쓸 필요가 없습니다.',
+        '올린 전은 선생님이 지울 때까지 남고, 주소를 가진 사람은 누구나 읽을 수 있습니다. 그래서 사람 이름 대신 모둠 이름만 적습니다. 지울 때는 선생님 화면의 ‘함께 활동 보기’에서 숨기거나 지웁니다.']),
+      fold('서버에 올리지 않고 주소 안에 담기', sharePanel(jeonObj), guide('‘주소와 QR 코드 만들기’를 누르면 5차시에 쓴 전이 주소 안에 담깁니다. 이 주소를 태그 쓰기 앱으로 태그에 넣거나, QR 코드를 인쇄해 받침에 붙입니다. 전이 길면 작은 태그에는 들어가지 않으므로 주소 길이 안내를 보고 정합니다. 주소에 글이 그대로 들어가므로 학생 이름은 쓰지 않게 합니다.'))),
     block('정리 · 전시', '여항인 기록관',
       cards([{ big: '1', h: '지도 위에 세우기', s: '그 사람이 일하던 곳' }, { big: '2', h: '다른 모둠 전 읽기', s: '기기를 대어 열기' }, { big: '3', h: '근거 찾기', s: '이 물건은 어느 구절에서 왔나' }]),
       field('l6.other', '다른 모둠 작품에서 찾은 근거', { ph: '어느 모둠 · 어떤 물건 · 어느 구절' })),
@@ -210,6 +218,8 @@
 
   App.start({
     ns: 'yeohang', title: '여항인의 발자국', sub: '김해의 보통 사람을 찾아 기록하기 · 5~6학년 사회',
+    record, badge: cls ? cls.title + ' · ' + cls.code + (cls.closed ? ' · 닫힘' : '') : (code && !token ? '반 코드 ' + code + ' 못 찾음' : null),
+    footNote: '적은 내용은 이 기기에 저장됨 · 기록관에 올린 전만 서버에 남음(선생님이 지울 때까지)',
     viewNote: '초등학생이 강담운의 한시 「금릉잡시」를 읽고 쓴 전(傳)입니다. ○는 시에서 확인한 말, △는 짐작한 말입니다.',
     home: App.home({ img: D.street, alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어 보기 – 묻고 따지기 – 기록하여 남기기 · 배경은 상상해서 그린 그림' }),
     lessons: [
