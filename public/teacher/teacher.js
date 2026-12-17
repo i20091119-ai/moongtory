@@ -2,15 +2,16 @@
 (() => {
   const { h, set } = App;
   const main = document.getElementById('main'), who = document.getElementById('who');
-  const ACTS = window.LIT_ACTS, LESSONS = window.LIT_LESSONS;
-  const LIMIT = 30; // 한 차시에서 활동에 쓰는 시간(분) 기준
+  // 과제별 활동 목록. limit = 한 차시에서 고른 활동에 쓰는 시간(분) 기준 — 지정과제는 도입 · 정리도 활동 목록에 들어 있어 40분
+  const SETS = { literacy: { acts: window.LIT_ACTS, lessons: window.LIT_LESSONS, limit: 30, name: '자유과제' }, yeohang: { acts: window.YEO_ACTS, lessons: window.YEO_LESSONS, limit: 40, name: '지정과제' } };
+  const oldYeohang = c => c.course === 'yeohang' && !c.plan.acts.some(a => /^y[1-6]-/.test(a)); // 활동 고르기 전에 만든 지정과제 반 = 모든 활동
+  const planIds = c => new Set(oldYeohang(c) ? SETS.yeohang.acts.map(a => a.id) : c.plan.acts);
   const inp = (label, o = {}) => { const i = h('input', { type: o.type || 'text', maxlength: o.max || 40, placeholder: o.ph || '', autocomplete: o.auto || 'off', autocapitalize: 'off', spellcheck: 'false' }); if (o.value) i.value = o.value; const f = h('label', { class: 'f' }, h('span', { text: label }), i, o.help && h('small', { text: o.help })); f.input = i; return f; };
   const msgBox = () => { const p = h('p', { class: 'msg', role: 'status', hidden: true }); p.say = (t, ok) => { p.hidden = !t; p.textContent = t || ''; p.className = 'msg' + (ok ? ' ok' : ''); }; return p; };
   const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } };
   const twice = (text, fn) => { let armed = false; const b = h('button', { type: 'button', class: 'btn ghost sm', text, onclick: () => { if (!armed) { armed = true; b.textContent = '한 번 더 누르면 ' + text; setTimeout(() => { armed = false; b.textContent = text; }, 4000); } else fn(b); } }); return b; };
   const studentUrl = c => location.origin + '/' + c.course + '/?c=' + c.code;
-  const YEO_LIVE = [{ id: 'y-archive', l: 6, t: '여항인 기록관', live: 1 }]; // 지정과제는 아직 활동 고르기 없이 전체 차시 + 기록관
-  const liveActs = c => (c.course === 'yeohang' ? YEO_LIVE : ACTS.filter(a => a.live)).filter(a => c.plan.acts.includes(a.id));
+  const liveActs = c => SETS[c.course].acts.filter(a => a.live && c.plan.acts.includes(a.id));
   let me = null;
 
   // ---------- 가입 · 로그인
@@ -56,15 +57,18 @@
   }
 
   // ---------- 수업 짜기
-  const sumOf = (ids, l) => ACTS.filter(a => a.l === l && ids.has(a.id)).reduce((s, a) => s + a.min, 0);
+  const sumOf = (course, ids, l) => SETS[course].acts.filter(a => a.l === l && ids.has(a.id)).reduce((s, a) => s + a.min, 0);
   function editor(cls, done) {
     let course = cls ? cls.course : 'literacy';
-    const picked = new Set(cls && cls.course === 'literacy' ? cls.plan.acts : []);
-    ACTS.filter(a => a.core).forEach(a => picked.add(a.id));
+    let picked;
+    const fresh = () => { picked = new Set(cls ? planIds(cls) : []); SETS[course].acts.filter(a => a.core).forEach(a => picked.add(a.id)); };
+    fresh();
     const title = inp('반 이름', { ph: '예: 5학년 3반', max: 30, value: cls ? cls.title : '', help: '학생 화면 위쪽에 보임 · 학생 이름은 적지 않기' });
     const msg = msgBox(), body = h('div', { class: 'plan' });
-    const draw = () => set(body, course === 'yeohang' ? h('p', { class: 'note', text: '지정과제는 1~6차시 전체가 열림 · 6차시에서 전을 여항인 기록관에 올리고 태그에 넣을 짧은 주소를 받음 · 활동 고르기는 준비 중' }) : LESSONS.map(L => {
-      const total = sumOf(picked, L.id);
+    const draw = () => { const { acts: ACTS, lessons: LESSONS, limit: LIMIT } = SETS[course]; const nCore = ACTS.filter(a => a.core).length;
+      hint.textContent = '뼈대 ' + nCore + '개는 늘 들어감 · 선택 ' + (ACTS.length - nCore) + '개에서 골라 차시를 채움 · 함께 하는 활동은 반 코드로 들어온 기기끼리 보고, 올린 것은 지울 때까지 남음 · 시간은 시범 수업 전 추정' + (course === 'yeohang' ? ' · 지정과제는 사료가 차시 사이에 이어져 뺄 수 있는 것이 도입 · 정리 위주임' : '');
+      set(body, LESSONS.map(L => {
+      const total = sumOf(course, picked, L.id);
       return [h('div', { class: 'lessonhead' }, h('span', { text: L.id + '차시 · ' + L.han + ' ' + L.name }), h('span', { class: 'total' + (total > LIMIT ? ' over' : ''), text: '고른 활동 ' + total + '분 / 기준 ' + LIMIT + '분' + (total > LIMIT ? ' · 넘침' : '') })),
         ACTS.filter(a => a.l === L.id).map(a => {
           const c = h('input', { type: 'checkbox' }); c.checked = picked.has(a.id); c.disabled = !!(a.core || a.soon);
@@ -74,19 +78,20 @@
             h('span', null, a.t, h('small', { class: a.live ? 'together' : '', text: a.core ? '뼈대 · 빼지 못함' : a.soon ? '준비 중' : a.live ? '선택 · 함께 하는 활동(올린 것이 반에 쌓임)' : '선택' }), lack.length ? h('small', { class: 'warn', text: '먼저 필요한 활동: ' + lack.join(' · ') }) : null),
             h('span', { class: 'min', text: '약 ' + a.min + '분' }));
         })];
-    }));
+    })); };
+    const hint = h('p', { class: 'note' });
     draw();
     const save = h('button', { type: 'button', class: 'btn', text: cls ? '고친 구성 저장' : '반 만들기', onclick: () => busy(save, async () => {
-      const plan = { acts: course === 'yeohang' ? YEO_LIVE.map(a => a.id) : ACTS.filter(a => picked.has(a.id) && !a.soon).map(a => a.id) };
+      const plan = { acts: SETS[course].acts.filter(a => picked.has(a.id) && !a.soon).map(a => a.id) };
       try { if (cls) await Api.put('/teacher/classes/' + cls.code, { title: title.input.value, plan }); else await Api.post('/teacher/classes', { title: title.input.value, course, plan }); done(); } catch (err) { msg.say(err.message); }
     }) });
     const COURSES = [['literacy', '자유과제 · 역사 콘텐츠 따져 보기'], ['yeohang', '지정과제 · 여항인의 발자국']];
     const pick = h('div', { class: 'tabs', role: 'group', 'aria-label': '과제 고르기' });
-    const drawPick = () => set(pick, COURSES.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(course === k), text: t, onclick: () => { course = k; drawPick(); draw(); } })));
+    const drawPick = () => set(pick, COURSES.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(course === k), text: t, onclick: () => { course = k; fresh(); drawPick(); draw(); } })));
     drawPick();
     return h('section', { class: 'block' }, h('header', null, h('p', { class: 'eyebrow', text: cls ? COURSES.find(x => x[0] === course)[1] : '과제를 고르고 반 이름 적기' }), h('h3', { text: cls ? cls.title + ' · 수업 구성 고치기' : '새 반 만들기' })),
       cls ? null : pick,
-      h('p', { class: 'note', text: '뼈대 13개는 늘 들어감 · 선택 활동을 골라 차시를 채움 · 함께 하는 활동은 반 코드로 들어온 기기끼리 보고, 올린 것은 지울 때까지 남음 · 시간은 시범 수업 전 추정' }), title, body, msg,
+      hint, title, body, msg,
       h('div', { class: 'rowbtn' }, save, h('button', { type: 'button', class: 'btn ghost', text: '그만두기', onclick: done })));
   }
 
@@ -126,11 +131,11 @@
     const area = h('div'), listEl = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
     const openEditor = cls => { set(area, editor(cls, dash)); area.scrollIntoView({ behavior: 'smooth' }); };
     const row = c => {
-      const ids = new Set(c.plan.acts), mins = LESSONS.map(L => sumOf(ids, L.id)), u = studentUrl(c), more = h('div');
+      const ids = planIds(c), mins = SETS[c.course].lessons.map(L => sumOf(c.course, ids, L.id)), u = studentUrl(c), more = h('div');
       const showQr = () => { const svg = App.share.qr(u); if (svg.setAttribute) svg.setAttribute('aria-label', c.title + ' 반으로 들어가는 QR 코드'); set(more, h('div', { class: 'qr' }, svg, h('div', { style: 'flex:1 1 240px;display:flex;flex-direction:column;gap:8px' }, h('p', { class: 'url', text: u }),
         h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 복사', onclick: e => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => { b.textContent = '복사됨'; }, () => { b.textContent = '길게 눌러 복사'; }); } }), h('a', { class: 'btn ghost sm', href: u, target: '_blank', rel: 'noopener', text: '학생 화면 열어 보기' }))))); };
       return h('div', { class: 'block', style: 'margin-top:0' }, h('div', { class: 'classrow' }, h('span', { class: 'code', text: c.code }),
-        h('span', null, h('b', { text: c.title + (c.closed ? ' · 닫힘' : '') }), h('span', { class: 'note', style: 'display:block', text: c.course === 'yeohang' ? '지정과제 · 1~6차시 전체 · 여항인 기록관' : '자유과제 · 활동 ' + c.plan.acts.length + '개 · 차시별 ' + mins.join(' · ') + '분' })),
+        h('span', null, h('b', { text: c.title + (c.closed ? ' · 닫힘' : '') }), h('span', { class: 'note', style: 'display:block', text: SETS[c.course].name + ' · 활동 ' + ids.size + '개 · 차시별 ' + mins.join(' · ') + '분' })),
         h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn sm', text: '주소 · QR', onclick: showQr }), h('button', { type: 'button', class: 'btn ghost sm', text: '함께 활동 보기', onclick: () => set(more, livePanel(c)) }), h('button', { type: 'button', class: 'btn ghost sm', text: '구성 고치기', onclick: () => openEditor(c) }),
           h('button', { type: 'button', class: 'btn ghost sm', text: c.closed ? '다시 열기' : '닫기', onclick: async () => { try { await Api.put('/teacher/classes/' + c.code, { closed: !c.closed }); dash(); } catch (err) { alertMsg.say(err.message); } } }),
           twice('삭제', async () => { try { await Api.del('/teacher/classes/' + c.code); dash(); } catch (err) { alertMsg.say(err.message); } }))), more);
