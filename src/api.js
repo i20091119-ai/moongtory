@@ -116,9 +116,10 @@ export async function api(request, env) {
     }
     if (method === 'POST' && path === '/teacher/login') {
       const loginId = str(body.loginId, 20).toLowerCase(), pw = typeof body.password === 'string' ? body.password.slice(0, 72) : '';
-      // 같은 곳에서 같은 아이디로 8번, 한 아이디에 모두 50번, 한 곳에서 30번 틀리면 10분 동안 막는다.
+      // 같은 곳에서 같은 아이디로 8번, 한 아이디에 모두 20번, 한 곳에서 30번 틀리면 10분 동안 막는다.
       const kPair = 'login:' + loginId + '@' + ip, kId = 'loginid:' + loginId, kIp = 'loginip:' + ip;
-      if (await tooMany(env, kPair, 8) || await tooMany(env, kId, 50) || await tooMany(env, kIp, 30)) return E(429, '여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.');
+      const n = await env.DB.prepare('SELECT COALESCE(SUM(k = ?1), 0) AS pair, COALESCE(SUM(k = ?2), 0) AS id, COALESCE(SUM(k = ?3), 0) AS ip FROM attempts WHERE at > ?4 AND k IN (?1, ?2, ?3)').bind(kPair, kId, kIp, now() - 600).first();
+      if (n.pair >= 8 || n.id >= 20 || n.ip >= 30) return E(429, '여러 번 틀렸습니다. 10분 뒤에 다시 해 주세요.');
       const t = await env.DB.prepare('SELECT * FROM teachers WHERE login_id = ?').bind(loginId).first();
       const h = await hashPw(pw, t ? t.pass_salt : 'AAAAAAAAAAAAAAAAAAAAAA==');
       if (!t || !same(h.hash, t.pass_hash)) { await strike(env, kPair, kId, kIp); return E(401, '아이디나 비밀번호가 맞지 않습니다.'); }
