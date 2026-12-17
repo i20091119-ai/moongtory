@@ -26,7 +26,12 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS live_class ON live (class_code, act, id)`
 ];
 let ready = null;
-const ensure = env => (ready ||= env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
+const ensure = env => (ready ||= (async () => {
+  await env.DB.batch(SCHEMA.map(s => env.DB.prepare(s)));
+  // 먼저 만든 표에 칸을 더한다. 이미 있으면 오류가 나므로 그냥 넘어간다.
+  try { await env.DB.prepare('ALTER TABLE live ADD COLUMN token TEXT').run(); } catch (e) {}
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS live_token ON live (token)').run();
+})().catch(e => { ready = null; throw e; }));
 
 async function hashPw(pw, saltB64) {
   const salt = saltB64 ? unb64(saltB64) : rand(16);
@@ -65,25 +70,29 @@ async function signupCode(env) {
   const r = await env.DB.prepare(`SELECT v FROM settings WHERE k = 'signup_code'`).first();
   return (r ? r.v : (env.SIGNUP_CODE || '')).trim();
 }
-// ---- 함께 하는 활동(실시간). 글·투표·점수는 쌓아 두지 않는다: 6시간이 지나면 보이지 않고, 30분마다 도는 청소가 실제로 지운다.
-const LIVE_TTL = 6 * 3600;
+// ---- 함께 하는 활동. 올린 것은 반 안에 쌓이고, 선생님(또는 관리자)이 지울 때까지 남는다.
 const LIVE = {
   'l1-wall': { kind: 'text' },
-  'l1-team': { kind: 'counts', n: 4 },
+  'l1-team': { kind: 'log', n: 4 },
   'l3-vote': { kind: 'choice', n: 3 },
   'l4-talk': { kind: 'text' },
-  'l5-duel': { kind: 'score', max: 12 }
+  'l5-duel': { kind: 'score', max: 12 },
+  'l5-gallery': { kind: 'paper' },
+  'y-archive': { kind: 'paper' }
 };
+const parse = (t, d) => { try { return JSON.parse(t); } catch (e) { return d; } };
 async function liveView(env, code, act, def, who) {
-  const rs = (await env.DB.prepare('SELECT id, who, team, body FROM live WHERE class_code = ? AND act = ? AND hidden = 0 AND created_at > ? ORDER BY id DESC LIMIT 400').bind(code, act, now() - LIVE_TTL).all()).results;
+  const rs = (await env.DB.prepare('SELECT id, who, team, body, token FROM live WHERE class_code = ? AND act = ? AND hidden = 0 ORDER BY id DESC LIMIT 400').bind(code, act).all()).results;
   if (def.kind === 'text') return { kind: 'text', items: rs.slice(0, 100).map(r => ({ id: r.id, team: r.team, body: r.body, mine: r.who === who })) };
+  if (def.kind === 'paper') return { kind: 'paper', items: rs.slice(0, 100).map(r => ({ id: r.id, token: r.token, team: r.team, doc: parse(r.body, {}), mine: r.who === who })) };
   if (def.kind === 'choice') { const counts = Array(def.n).fill(0); let mine = null; for (const r of rs) { const v = Number(r.body); if (v >= 0 && v < def.n) { counts[v]++; if (r.who === who) mine = v; } } return { kind: 'choice', counts, total: rs.length, mine }; }
-  if (def.kind === 'counts') { const sum = Array(def.n).fill(0); let mine = false; for (const r of rs) { try { JSON.parse(r.body).forEach((v, i) => { if (i < def.n) sum[i] += v; }); } catch (e) {} if (r.who === who) mine = true; } return { kind: 'counts', sum, devices: rs.length, mine }; }
+  if (def.kind === 'log') { const sum = Array(def.n).fill(0), items = []; let mine = false; for (const r of rs) { for (const it of parse(r.body, [])) { if (it.k >= 0 && it.k < def.n) { sum[it.k]++; if (items.length < 300) items.push({ w: it.w, k: it.k }); } } if (r.who === who) mine = true; } return { kind: 'log', sum, items, devices: rs.length, mine }; }
   return { kind: 'score', max: def.max, items: rs.map(r => ({ team: r.team, score: Number(r.body), mine: r.who === who })).sort((a, b) => b.score - a.score).slice(0, 40) };
 }
+// 30분마다: 끝난 로그인과 오래된 실패 기록만 지운다. 함께 하는 활동에 올린 것은 지우지 않는다.
 export async function cleanup(env) {
   await ensure(env);
-  await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE created_at < ?').bind(now() - LIVE_TTL), env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()), env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now() - 3600)]);
+  await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()), env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now() - 3600)]);
 }
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = n => [...rand(n)].map(b => CODE_CHARS[b % CODE_CHARS.length]).join('');
@@ -120,6 +129,12 @@ export async function api(request, env) {
       return r ? J(classOut(r)) : E(404, '반 코드를 찾을 수 없습니다.');
     }
 
+    // ---- 올린 글 카드 하나 읽기: 짧은 주소(태그 · QR)를 가진 사람 누구나
+    if (method === 'GET' && (m = /^\/record\/([A-Z0-9]{10})$/.exec(path))) {
+      const r = await env.DB.prepare('SELECT team, body, act FROM live WHERE token = ? AND hidden = 0').bind(m[1]).first();
+      return r && LIVE[r.act] && LIVE[r.act].kind === 'paper' ? J({ team: r.team, doc: parse(r.body, {}), act: r.act }) : E(404, '찾을 수 없는 기록입니다.');
+    }
+
     // ---- 함께 하는 활동: 학생은 로그인 없이 반 코드로 읽고 올린다
     if ((m = /^\/live\/([A-Za-z0-9]{6})\/([a-z0-9-]{2,24})(?:\/(\d+))?$/.exec(path))) {
       const code = m[1].toUpperCase(), act = m[2], def = LIVE[act];
@@ -142,13 +157,27 @@ export async function api(request, env) {
           text = str(body.body, 120).replace(/\s+/g, ' ');
           if (!team) return E(400, '모둠 이름을 적어 주세요.');
           if (!text) return E(400, '올릴 글을 적어 주세요.');
-          const n = await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(who = ?1), 0) AS mine, COALESCE(SUM(who = ?1 AND created_at > ?2), 0) AS recent FROM live WHERE class_code = ?3 AND act = ?4 AND created_at > ?5').bind(who, now() - 60, code, act, now() - LIVE_TTL).first();
+          const n = await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(who = ?1), 0) AS mine, COALESCE(SUM(who = ?1 AND created_at > ?2), 0) AS recent FROM live WHERE class_code = ?3 AND act = ?4').bind(who, now() - 60, code, act).first();
           if (n.recent >= 5) return E(429, '잠시 뒤에 다시 올려 주세요.');
-          if (n.mine >= 30 || n.total >= 400) return E(429, '더 올릴 수 없습니다. 선생님께 알려 주세요.');
+          if (n.mine >= 60 || n.total >= 1000) return E(429, '더 올릴 수 없습니다. 선생님께 알려 주세요.');
           await env.DB.prepare('INSERT INTO live (class_code, act, who, team, body, created_at) VALUES (?,?,?,?,?,?)').bind(code, act, who, team, text, now()).run();
+        } else if (def.kind === 'paper') {
+          // 글 카드(카드 뉴스 · 전): 제목, 짧은 이름표가 붙은 조각들, 덧붙이는 말. 같은 기기 · 같은 모둠이 다시 올리면 주소는 그대로 두고 내용만 바꾼다.
+          const d = body.body && typeof body.body === 'object' ? body.body : {};
+          const doc = { t: str(d.t, 60), parts: (Array.isArray(d.parts) ? d.parts : []).slice(0, 8).map(x => ({ k: str(x && x.k, 24), v: str(x && x.v, 600) })).filter(x => x.v), meta: str(d.meta, 160) };
+          if (!team) return E(400, '모둠 이름을 적어 주세요.');
+          if (!doc.t || !doc.parts.length) return E(400, '제목과 내용을 먼저 적어 주세요.');
+          text = JSON.stringify(doc);
+          const old = await env.DB.prepare('SELECT id FROM live WHERE class_code = ? AND act = ? AND who = ? AND team = ?').bind(code, act, who, team).first();
+          if (old) await env.DB.prepare('UPDATE live SET body = ? WHERE id = ?').bind(text, old.id).run();
+          else {
+            const n = await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(who = ?1), 0) AS mine FROM live WHERE class_code = ?2 AND act = ?3').bind(who, code, act).first();
+            if (n.mine >= 12 || n.total >= 300) return E(429, '더 올릴 수 없습니다. 선생님께 알려 주세요.');
+            await env.DB.prepare('INSERT INTO live (class_code, act, who, team, body, token, created_at) VALUES (?,?,?,?,?,?,?)').bind(code, act, who, team, text, makeCode(10), now()).run();
+          }
         } else {
+          if (def.kind === 'log') { if (!Array.isArray(body.body) || !body.body.length || body.body.length > 15) return E(400, '보낸 것을 읽을 수 없습니다.'); const items = body.body.map(x => ({ w: str(x && x.w, 40), k: x && x.k })).filter(x => x.w && Number.isInteger(x.k) && x.k >= 0 && x.k < def.n); if (!items.length) return E(400, '보낸 것을 읽을 수 없습니다.'); text = JSON.stringify(items); }
           if (def.kind === 'choice') { if (!Number.isInteger(body.body) || body.body < 0 || body.body >= def.n) return E(400, '고른 것을 읽을 수 없습니다.'); text = String(body.body); }
-          if (def.kind === 'counts') { if (!Array.isArray(body.body) || body.body.length !== def.n || !body.body.every(v => Number.isInteger(v) && v >= 0 && v <= 50)) return E(400, '보낸 수를 읽을 수 없습니다.'); text = JSON.stringify(body.body); }
           if (def.kind === 'score') { if (!Number.isInteger(body.body) || body.body < 0 || body.body > def.max) return E(400, '점수를 읽을 수 없습니다.'); if (!team) return E(400, '모둠 이름을 적어 주세요.'); text = String(body.body); }
           // 한 기기에 하나만: 앞서 보낸 것은 지우고 새로 넣는다
           await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE class_code = ? AND act = ? AND who = ?').bind(code, act, who),
@@ -242,8 +271,8 @@ export async function api(request, env) {
           else if (body.action === 'clear' && body.act === undefined) await env.DB.prepare('DELETE FROM live WHERE class_code = ?').bind(c.code).run();
           else return E(400, '알 수 없는 동작입니다.');
         } else if (method !== 'GET') return E(404, '없는 주소입니다.');
-        const rs = await env.DB.prepare('SELECT id, act, team, body, hidden, created_at FROM live WHERE class_code = ? AND created_at > ? ORDER BY id DESC LIMIT 800').bind(c.code, now() - LIVE_TTL).all();
-        return J({ items: rs.results.map(r => ({ id: r.id, act: r.act, kind: (LIVE[r.act] || {}).kind, team: r.team, body: r.body, hidden: !!r.hidden, at: r.created_at })), ttlHours: LIVE_TTL / 3600 });
+        const rs = await env.DB.prepare('SELECT id, act, team, body, hidden, created_at FROM live WHERE class_code = ? ORDER BY id DESC LIMIT 800').bind(c.code).all();
+        return J({ items: rs.results.map(r => ({ id: r.id, act: r.act, kind: (LIVE[r.act] || {}).kind, team: r.team, body: r.body, hidden: !!r.hidden, at: r.created_at })) });
       }
       if ((m = /^\/teacher\/classes\/([A-Z0-9]{6})$/.exec(path))) {
         const c = await env.DB.prepare('SELECT * FROM classes WHERE code = ? AND teacher_id = ?').bind(m[1], me.teacher_id).first();
