@@ -1,5 +1,5 @@
 /* 자유과제 활동 목록. 학생 앱과 교사의 수업 짜기 화면이 함께 쓴다.
-   core=뼈대(빼지 못함), min=예상 시간(분, 시범 수업 전 추정), needs=먼저 해야 하는 활동, live=함께 하는 활동(실시간, 6시간 뒤 지워짐) */
+   core=뼈대(빼지 못함), min=예상 시간(분, 시범 수업 전 추정), needs=먼저 해야 하는 활동, live=함께 하는 활동(올린 것은 반 안에 쌓이고 선생님이 지울 때까지 남음) */
 window.LIT_LESSONS = [
   { id: 1, han: '閭', name: '들여다보기', title: '내가 본 역사 콘텐츠', goal: '내가 본 역사 이야기는 어디에서 왔을까' },
   { id: 2, han: '巷', name: '들춰내기', title: '출처 캐기', goal: '출처를 캐어 사료와 콘텐츠를 나누어 봅시다' },
@@ -11,7 +11,7 @@ window.LIT_ACTS = [
   { id: 'l1-term', l: 1, t: '낱말 카드', min: 3 },
   { id: 'l1-log', l: 1, t: '콘텐츠 일지', core: 1, min: 15 },
   { id: 'l1-tally', l: 1, t: '갈래 집계', core: 1, min: 5, needs: ['l1-log'] },
-  { id: 'l1-team', l: 1, t: '우리 반 갈래 모으기', min: 5, needs: ['l1-log'], live: 1 },
+  { id: 'l1-team', l: 1, t: '우리 반 콘텐츠 지도', min: 5, needs: ['l1-log'], live: 1 },
   { id: 'l1-q', l: 1, t: '궁금한 점 쓰기', core: 1, min: 5 },
   { id: 'l1-wall', l: 1, t: '질문 벽', min: 5, live: 1 },
   { id: 'l2-term', l: 2, t: '세 갈래 낱말 카드', min: 3 },
@@ -39,6 +39,7 @@ window.LIT_ACTS = [
   { id: 'l5-poster', l: 5, t: '우리 반 가이드 포스터', min: 7, needs: ['l5-guide'] },
   { id: 'l5-news', l: 5, t: '카드 뉴스 만들기', core: 1, min: 15 },
   { id: 'l5-view', l: 5, t: '카드 뉴스 보기', min: 3, needs: ['l5-news'] },
+  { id: 'l5-gallery', l: 5, t: '카드 뉴스 전시관', min: 5, needs: ['l5-news'], live: 1 },
   { id: 'l5-rule', l: 5, t: '세 가지 약속', core: 1, min: 3, needs: ['l5-news'] },
   { id: 'l5-self', l: 5, t: '네 가지 기준 자기 점검', min: 5 },
   { id: 'l5-duel', l: 5, t: '되짚기 대결', min: 8, live: 1 },

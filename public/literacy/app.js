@@ -1,4 +1,4 @@
-/* 자유과제 '역사 콘텐츠 따져 보기' — 활동 35개 가운데 선생님이 고른 것만 보여 준다.
+/* 자유과제 '역사 콘텐츠 따져 보기' — 활동 36개 가운데 선생님이 고른 것만 보여 준다.
    주소에 ?c=반코드 가 있으면 그 반의 수업 구성을 서버에서 받아 오고, 없으면 모든 활동을 보여 준다. */
 (async () => {
   const { h, set, block, note, ask, cards, guide, fold, fig, list, table, two, field, choice, checks, sorter, rows, filled, paper, sharePanel, store } = App;
@@ -42,10 +42,10 @@
     drawTally();
     return block('활동', '네 갈래로 나누기', box, note('어느 갈래가 좋고 나쁜지는 따지지 않음 · 책에도 틀린 내용이, 영상에도 좋은 내용이 있을 수 있음'));
   };
-  R['l1-team'] = () => block('함께 · 실시간', '우리 반 갈래 모으기', note('내 콘텐츠 일지의 갈래별 개수를 보내 반 전체로 더하기 · 무엇을 봤는지는 보내지 않고 개수만 보냄'),
-    together(code => Live.tally(code, 'l1-team', KINDS, () => { const d = filled('l1.log', ['what', 'where', 'by']); return KINDS.map(k => Math.min(50, d.filter(r => r.where === k).length)); })),
+  R['l1-team'] = () => block('함께', '우리 반 콘텐츠 지도', note('내 콘텐츠 일지에서 본 것과 갈래를 보내 반 전체로 모으기 · 만든 사람과 믿는 정도는 보내지 않음'),
+    together(code => Live.tally(code, 'l1-team', KINDS, () => filled('l1.log', ['what']).filter(r => (r.what || '').trim() && KINDS.includes(r.where)).slice(0, 15).map(r => ({ w: r.what.trim().slice(0, 40), k: KINDS.indexOf(r.where) })))),
     ask('우리 반은 역사 이야기를 어디에서 가장 많이 만날까'));
-  R['l1-wall'] = () => block('함께 · 실시간', '질문 벽', note('궁금한 점을 한 줄로 올리고 다른 모둠의 질문 읽기'),
+  R['l1-wall'] = () => block('함께', '질문 벽', note('궁금한 점을 한 줄로 올리고 다른 모둠의 질문 읽기'),
     together(code => Live.wall(code, 'l1-wall', { label: '궁금한 점', ph: '예: 만든 사람을 모르는 영상은 믿어도 될까' })));
   R['l1-q'] = () => block('활동', '궁금한 점', big('만든 사람을 모르는 이야기 · 믿어도 될까'), field('l1.q', '내 생각과 궁금한 점', { rows: 3 }), note('다음 시간 · 출처 캐기'));
 
@@ -101,7 +101,7 @@
     choice('l3.c1', '두 해설을 보고 알 수 있는 것', ['가가 맞음', '나가 맞음', '둘 다 맞을 수는 없음 · 아직 모름']),
     field('l3.c1how', '어느 쪽이 맞는지 알려면 무엇을 찾아봐야 할까', { ph: '예: 그때 신문 · 절의 기록' }),
     guide('선생님들도 어느 쪽이 맞는지 확정하지 못해 수업 자료에는 ‘일제 강점기에 헐렸다’고만 적었습니다. 사람이 쓴 해설에도 서로 다른 내용이 있다는 점을 짚습니다. 해설 내용은 바뀔 수 있으므로 수업 전에 다시 확인합니다.'));
-  R['l3-vote'] = () => block('함께 · 실시간', '사례 1 · 우리 반 생각', note('두 해설(1932년 · 1938년)을 보고 하나 고르기 · 다시 누르면 바뀜'),
+  R['l3-vote'] = () => block('함께', '사례 1 · 우리 반 생각', note('두 해설(1932년 · 1938년)을 보고 하나 고르기 · 다시 누르면 바뀜'),
     together(code => Live.vote(code, 'l3-vote', ['가(1932년)가 맞음', '나(1938년)가 맞음', '둘 다 맞을 수는 없음 · 아직 모름'])),
     ask('많이 고른 쪽이 맞는 것은 아님 · 근거로 정함'));
   R['l3-c2'] = () => block('사례 2', '분산성은 언제 쌓았을까',
@@ -168,7 +168,7 @@
       field('l4.say', '짝에게 뽑힌 말로 묻고 · 들은 답 적기', { rows: 3 }), ask('사람이 아니라 내용을 따지기'));
   };
 
-  R['l4-talk'] = () => block('함께 · 실시간', '따지는 말 주고받기', note('3차시 사례를 놓고 다른 모둠에게 묻고 답하기 · 말머리를 고르고 뒤를 이어 쓰기'),
+  R['l4-talk'] = () => block('함께', '따지는 말 주고받기', note('3차시 사례를 놓고 다른 모둠에게 묻고 답하기 · 말머리를 고르고 뒤를 이어 쓰기'),
     together(code => Live.wall(code, 'l4-talk', { label: '묻는 말 · 답하는 말', ph: '예: 연자루가 1932년에 헐렸다는', stems: SAY.map(x => x[0]) })),
     ask('사람이 아니라 내용을 따지기'));
 
@@ -204,6 +204,8 @@
       h('p', { class: 'eyebrow', text: '미리 보기 · 인쇄하면 이 모양대로 나옴' }), prev);
   };
   R['l5-view'] = () => block('활동', '카드 뉴스 보기', note('다른 기기에서 우리 모둠 카드 뉴스를 여는 주소와 QR 코드'), sharePanel(newsObj));
+  R['l5-gallery'] = () => block('함께', '카드 뉴스 전시관', note('우리 모둠 카드 뉴스를 올리고 다른 모둠 것 읽기 · 올리기 전에 세 가지 약속 점검'),
+    together(code => Live.gallery(code, 'l5-gallery', newsObj, { label: '전시관에 올리기', title: '우리 반 카드 뉴스' })), ask('다른 모둠 카드에서 출처를 어떻게 적었는지 찾아보기'));
   R['l5-rule'] = () => block('만들 때 약속', '세 가지 약속',
     checks('l5.rule', ['출처를 적었음 · 본 곳 · 만든 사람 · 때', 'AI로 만든 것은 밝혔음 · 예: 상상해서 그린 그림', '남을 깎아내리지 않고 내용만 따졌음', '확인한 것과 짐작한 것을 나누어 썼음']));
   const AXES = ['출처를 확인하고 둘 이상의 자료로 견주어 보았나', 'AI가 만든 것이 틀릴 수 있음을 알고 사료와 견주어 보았나', '서로 다르게 말하는 까닭을 근거를 들어 설명했나', '확인한 것을 출처를 밝혀 만들고 나누었나'];
@@ -222,7 +224,7 @@
     { q: '처음 쌓은 때와 다시 쌓은 때 가운데 하나를 기준으로 말하기', c: ['달라도 됨', '안 됨'], a: 0, why: '기준을 밝히면 됨' },
     { q: '남을 깎아내리려고 지어낸 이야기', c: ['달라도 됨', '안 됨'], a: 1, why: '지어낸 것' }
   ];
-  R['l5-duel'] = () => block('함께 · 실시간', '되짚기 대결', note('다섯 시간에 다룬 것 12문제 · 모둠이 의논해 고르기 · 빠르기는 재지 않음'),
+  R['l5-duel'] = () => block('함께', '되짚기 대결', note('다섯 시간에 다룬 것 12문제 · 모둠이 의논해 고르기 · 빠르기는 재지 않음'),
     together(code => Live.duel(code, 'l5-duel', DUEL)), ask('점수보다 · 틀린 문제를 왜 틀렸는지 말해 보기'));
   R['l5-end'] = () => block('마무리', '다섯 시간 돌아보기', big('믿기 전에 · 출처를 캐고 · 견주어 보고 · 묻는다'), field('l5.change', '다섯 시간 전과 지금 · 역사 이야기를 볼 때 달라진 점', { rows: 3 }));
 
@@ -233,7 +235,7 @@
   App.start({
     ns: 'literacy', title: '역사 콘텐츠 따져 보기', sub: 'AI 시대 역사 리터러시 · 5~6학년 국어 · 사회',
     badge: cls ? cls.title + ' · ' + cls.code + (cls.closed ? ' · 닫힘' : '') : (code ? '반 코드 ' + code + ' 못 찾음 · 전체 보기' : null),
-    footNote: '적은 내용은 이 기기에 저장됨 · 함께 하는 활동에 올린 것만 우리 반에 보이고 6시간 뒤 지워짐',
+    footNote: '적은 내용은 이 기기에 저장됨 · 함께 하는 활동에 올린 것만 우리 반에 보이고 선생님이 지울 때까지 남음',
     viewNote: '초등학생이 역사 콘텐츠의 출처를 캐고 다른 자료와 견주어 본 기록입니다.',
     single: id => { const a = meta(id), b = one(id); return b ? [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: a.l + '차시 · ' + LESSONS[a.l - 1].han + ' ' + LESSONS[a.l - 1].name }), h('h2', { text: a.t })), b] : null; },
     home: App.home({ img: 'img/j0_compare_desk.jpg', alt: '교실 책상에서 옛 책과 옛 지도, 태블릿을 나란히 놓고 돋보기로 견주어 보는 초등학생 네 명을 그린 그림', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '다섯 걸음 · 5차시 · 모든 활동 보기', sub: '출처 · 견주기 · 묻기 · 배경은 상상해서 그린 그림(ChatGPT)' }),
