@@ -21,8 +21,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS classes_teacher ON classes (teacher_id)`,
   `CREATE TABLE IF NOT EXISTS attempts (k TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS attempts_k ON attempts (k, at)`,
-  `CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, class_code TEXT NOT NULL, act TEXT NOT NULL, team TEXT NOT NULL, body TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
-  `CREATE INDEX IF NOT EXISTS posts_class ON posts (class_code, act, id)`
+  `DROP TABLE IF EXISTS posts`,
+  `CREATE TABLE IF NOT EXISTS live (id INTEGER PRIMARY KEY AUTOINCREMENT, class_code TEXT NOT NULL, act TEXT NOT NULL, who TEXT NOT NULL, team TEXT NOT NULL, body TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS live_class ON live (class_code, act, id)`
 ];
 let ready = null;
 const ensure = env => (ready ||= env.DB.batch(SCHEMA.map(s => env.DB.prepare(s))).catch(e => { ready = null; throw e; }));
@@ -64,6 +65,26 @@ async function signupCode(env) {
   const r = await env.DB.prepare(`SELECT v FROM settings WHERE k = 'signup_code'`).first();
   return (r ? r.v : (env.SIGNUP_CODE || '')).trim();
 }
+// ---- 함께 하는 활동(실시간). 글·투표·점수는 쌓아 두지 않는다: 6시간이 지나면 보이지 않고, 30분마다 도는 청소가 실제로 지운다.
+const LIVE_TTL = 6 * 3600;
+const LIVE = {
+  'l1-wall': { kind: 'text' },
+  'l1-team': { kind: 'counts', n: 4 },
+  'l3-vote': { kind: 'choice', n: 3 },
+  'l4-talk': { kind: 'text' },
+  'l5-duel': { kind: 'score', max: 12 }
+};
+async function liveView(env, code, act, def, who) {
+  const rs = (await env.DB.prepare('SELECT id, who, team, body FROM live WHERE class_code = ? AND act = ? AND hidden = 0 AND created_at > ? ORDER BY id DESC LIMIT 400').bind(code, act, now() - LIVE_TTL).all()).results;
+  if (def.kind === 'text') return { kind: 'text', items: rs.slice(0, 100).map(r => ({ id: r.id, team: r.team, body: r.body, mine: r.who === who })) };
+  if (def.kind === 'choice') { const counts = Array(def.n).fill(0); let mine = null; for (const r of rs) { const v = Number(r.body); if (v >= 0 && v < def.n) { counts[v]++; if (r.who === who) mine = v; } } return { kind: 'choice', counts, total: rs.length, mine }; }
+  if (def.kind === 'counts') { const sum = Array(def.n).fill(0); let mine = false; for (const r of rs) { try { JSON.parse(r.body).forEach((v, i) => { if (i < def.n) sum[i] += v; }); } catch (e) {} if (r.who === who) mine = true; } return { kind: 'counts', sum, devices: rs.length, mine }; }
+  return { kind: 'score', max: def.max, items: rs.map(r => ({ team: r.team, score: Number(r.body), mine: r.who === who })).sort((a, b) => b.score - a.score).slice(0, 40) };
+}
+export async function cleanup(env) {
+  await ensure(env);
+  await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE created_at < ?').bind(now() - LIVE_TTL), env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()), env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now() - 3600)]);
+}
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const makeCode = n => [...rand(n)].map(b => CODE_CHARS[b % CODE_CHARS.length]).join('');
 const COURSES = ['literacy', 'yeohang'];
@@ -97,6 +118,45 @@ export async function api(request, env) {
     if (method === 'GET' && (m = /^\/class\/([A-Za-z0-9]{6})$/.exec(path))) {
       const r = await env.DB.prepare('SELECT * FROM classes WHERE code = ?').bind(m[1].toUpperCase()).first();
       return r ? J(classOut(r)) : E(404, '반 코드를 찾을 수 없습니다.');
+    }
+
+    // ---- 함께 하는 활동: 학생은 로그인 없이 반 코드로 읽고 올린다
+    if ((m = /^\/live\/([A-Za-z0-9]{6})\/([a-z0-9-]{2,24})(?:\/(\d+))?$/.exec(path))) {
+      const code = m[1].toUpperCase(), act = m[2], def = LIVE[act];
+      if (!def) return E(404, '없는 활동입니다.');
+      const c = await env.DB.prepare('SELECT plan, closed FROM classes WHERE code = ?').bind(code).first();
+      if (!c) return E(404, '반 코드를 찾을 수 없습니다.');
+      if (!JSON.parse(c.plan).acts.includes(act)) return E(403, '이 반에서 고르지 않은 활동입니다.');
+      const who = method === 'POST' ? body.who : url.searchParams.get('w');
+      if (typeof who !== 'string' || !/^[a-f0-9]{24}$/.test(who)) return E(400, '기기 표시가 맞지 않습니다.');
+      if (method === 'GET' && !m[3]) return J(await liveView(env, code, act, def, who));
+      if (c.closed) return E(403, '선생님이 닫은 반입니다.');
+      if (method === 'DELETE' && m[3]) {
+        await env.DB.prepare('DELETE FROM live WHERE id = ? AND class_code = ? AND act = ? AND who = ?').bind(Number(m[3]), code, act, who).run();
+        return J(await liveView(env, code, act, def, who));
+      }
+      if (method === 'POST' && !m[3]) {
+        const team = str(body.team, 12).replace(/\s+/g, ' ');
+        let text;
+        if (def.kind === 'text') {
+          text = str(body.body, 120).replace(/\s+/g, ' ');
+          if (!team) return E(400, '모둠 이름을 적어 주세요.');
+          if (!text) return E(400, '올릴 글을 적어 주세요.');
+          const n = await env.DB.prepare('SELECT COUNT(*) AS total, COALESCE(SUM(who = ?1), 0) AS mine, COALESCE(SUM(who = ?1 AND created_at > ?2), 0) AS recent FROM live WHERE class_code = ?3 AND act = ?4 AND created_at > ?5').bind(who, now() - 60, code, act, now() - LIVE_TTL).first();
+          if (n.recent >= 5) return E(429, '잠시 뒤에 다시 올려 주세요.');
+          if (n.mine >= 30 || n.total >= 400) return E(429, '더 올릴 수 없습니다. 선생님께 알려 주세요.');
+          await env.DB.prepare('INSERT INTO live (class_code, act, who, team, body, created_at) VALUES (?,?,?,?,?,?)').bind(code, act, who, team, text, now()).run();
+        } else {
+          if (def.kind === 'choice') { if (!Number.isInteger(body.body) || body.body < 0 || body.body >= def.n) return E(400, '고른 것을 읽을 수 없습니다.'); text = String(body.body); }
+          if (def.kind === 'counts') { if (!Array.isArray(body.body) || body.body.length !== def.n || !body.body.every(v => Number.isInteger(v) && v >= 0 && v <= 50)) return E(400, '보낸 수를 읽을 수 없습니다.'); text = JSON.stringify(body.body); }
+          if (def.kind === 'score') { if (!Number.isInteger(body.body) || body.body < 0 || body.body > def.max) return E(400, '점수를 읽을 수 없습니다.'); if (!team) return E(400, '모둠 이름을 적어 주세요.'); text = String(body.body); }
+          // 한 기기에 하나만: 앞서 보낸 것은 지우고 새로 넣는다
+          await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE class_code = ? AND act = ? AND who = ?').bind(code, act, who),
+            env.DB.prepare('INSERT INTO live (class_code, act, who, team, body, created_at) VALUES (?,?,?,?,?,?)').bind(code, act, who, team || '-', text, now())]);
+        }
+        return J(await liveView(env, code, act, def, who));
+      }
+      return E(404, '없는 주소입니다.');
     }
 
     // ---- 교사 가입 · 로그인
@@ -171,6 +231,20 @@ export async function api(request, env) {
         }
         return E(500, '반 코드를 만들지 못했습니다. 다시 해 주세요.');
       }
+      if ((m = /^\/teacher\/live\/([A-Z0-9]{6})$/.exec(path))) {
+        const c = await env.DB.prepare('SELECT code FROM classes WHERE code = ? AND teacher_id = ?').bind(m[1], me.teacher_id).first();
+        if (!c) return E(404, '내 반이 아닙니다.');
+        if (method === 'POST') {
+          const id = Number(body.id);
+          if (body.action === 'hide' || body.action === 'show') await env.DB.prepare('UPDATE live SET hidden = ? WHERE id = ? AND class_code = ?').bind(body.action === 'hide' ? 1 : 0, id, c.code).run();
+          else if (body.action === 'delete') await env.DB.prepare('DELETE FROM live WHERE id = ? AND class_code = ?').bind(id, c.code).run();
+          else if (body.action === 'clear' && LIVE[body.act]) await env.DB.prepare('DELETE FROM live WHERE class_code = ? AND act = ?').bind(c.code, body.act).run();
+          else if (body.action === 'clear' && body.act === undefined) await env.DB.prepare('DELETE FROM live WHERE class_code = ?').bind(c.code).run();
+          else return E(400, '알 수 없는 동작입니다.');
+        } else if (method !== 'GET') return E(404, '없는 주소입니다.');
+        const rs = await env.DB.prepare('SELECT id, act, team, body, hidden, created_at FROM live WHERE class_code = ? AND created_at > ? ORDER BY id DESC LIMIT 800').bind(c.code, now() - LIVE_TTL).all();
+        return J({ items: rs.results.map(r => ({ id: r.id, act: r.act, kind: (LIVE[r.act] || {}).kind, team: r.team, body: r.body, hidden: !!r.hidden, at: r.created_at })), ttlHours: LIVE_TTL / 3600 });
+      }
       if ((m = /^\/teacher\/classes\/([A-Z0-9]{6})$/.exec(path))) {
         const c = await env.DB.prepare('SELECT * FROM classes WHERE code = ? AND teacher_id = ?').bind(m[1], me.teacher_id).first();
         if (!c) return E(404, '내 반이 아닙니다.');
@@ -182,7 +256,7 @@ export async function api(request, env) {
           return J({ ok: true });
         }
         if (method === 'DELETE') {
-          await env.DB.batch([env.DB.prepare('DELETE FROM posts WHERE class_code = ?').bind(c.code), env.DB.prepare('DELETE FROM classes WHERE code = ?').bind(c.code)]);
+          await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE class_code = ?').bind(c.code), env.DB.prepare('DELETE FROM classes WHERE code = ?').bind(c.code)]);
           return J({ ok: true });
         }
       }
@@ -226,13 +300,13 @@ export async function api(request, env) {
           return J({ ok: true, tempPassword: temp });
         }
         if (body.action === 'delete') {
-          await env.DB.batch([env.DB.prepare('DELETE FROM posts WHERE class_code IN (SELECT code FROM classes WHERE teacher_id = ?)').bind(id), env.DB.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id), drop, env.DB.prepare('DELETE FROM teachers WHERE id = ?').bind(id)]);
+          await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE class_code IN (SELECT code FROM classes WHERE teacher_id = ?)').bind(id), env.DB.prepare('DELETE FROM classes WHERE teacher_id = ?').bind(id), drop, env.DB.prepare('DELETE FROM teachers WHERE id = ?').bind(id)]);
           return J({ ok: true });
         }
         return E(400, '알 수 없는 동작입니다.');
       }
       if (method === 'DELETE' && (m = /^\/admin\/classes\/([A-Z0-9]{6})$/.exec(path))) {
-        await env.DB.batch([env.DB.prepare('DELETE FROM posts WHERE class_code = ?').bind(m[1]), env.DB.prepare('DELETE FROM classes WHERE code = ?').bind(m[1])]);
+        await env.DB.batch([env.DB.prepare('DELETE FROM live WHERE class_code = ?').bind(m[1]), env.DB.prepare('DELETE FROM classes WHERE code = ?').bind(m[1])]);
         return J({ ok: true });
       }
     }
