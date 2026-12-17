@@ -36,7 +36,13 @@ const App = (() => {
   const set = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false));
 
   // ---- 보여 주는 부품
-  const block = (eyebrow, title, ...kids) => h('section', { class: 'block' }, h('header', null, eyebrow && h('p', { class: 'eyebrow', text: eyebrow }), h('h3', { text: title })), kids);
+  // 블록 머리 그림: 갈래 이름(낱말 · 도입 · 활동 · 사료 · 함께 · 정리 · 마무리)에 따라 고른다
+  const ICONS = [[/낱말/, 'term'], [/함께|토의/, 'people'], [/마무리|약속|돌아보기/, 'seal'], [/정리/, 'knot'], [/사료|사례/, 'scroll'], [/도입/, 'gate'], [/활동/, 'find']];
+  const iconOf = t => { const m = ICONS.find(x => x[0].test(t || '')); return m ? m[1] : 'steps'; };
+  const base = (document.currentScript && document.currentScript.src || '').replace(/core\.js.*$/, '');
+  const block = (eyebrow, title, ...kids) => h('section', { class: 'block' }, h('header', null, h('span', { class: 'bi', 'aria-hidden': 'true', style: '--ic:url(' + base + 'img/ic_' + iconOf(eyebrow) + '.png)' }), eyebrow && h('p', { class: 'eyebrow', text: eyebrow }), h('h3', { text: title })), kids);
+  // 활동 갈래 표시(뼈대 · 선택 · 함께 · 시간 · 이 활동만 열기)
+  const meta = a => h('p', { class: 'meta noprint' }, h('span', { class: 'chip' + (a.core ? ' core' : ''), text: a.core ? '뼈대 활동' : '선택 활동' }), a.live && h('span', { class: 'chip live', text: '함께' }), h('span', { class: 'chip', text: '약 ' + a.min + '분' }), h('a', { href: '#/a/' + a.id, text: '이 활동만 열기' }));
   const note = t => h('p', { class: 'note', text: t });
   const ask = t => h('p', { class: 'ask', text: t });
   const cards = list => h('div', { class: 'cards' }, list.map(c => h('div', { class: 'card' + (c.hot ? ' hot' : '') },
@@ -44,6 +50,7 @@ const App = (() => {
   const guide = t => h('details', { class: 'guide' }, h('summary', { text: '선생님 안내' }), [].concat(t).map(x => h('p', { text: x })));
   const fold = (title, ...kids) => h('details', { class: 'fold' }, h('summary', { text: title }), kids);
   const fig = (src, alt, cap, map) => h('figure', { class: 'fig' + (map ? ' map' : '') }, h('img', { src, alt, loading: 'lazy' }), cap && h('figcaption', { text: cap }));
+  const art = (src, alt) => h('figure', { class: 'art' }, h('img', { src, alt, loading: 'lazy' }), h('figcaption', { text: '상상해서 그린 그림(ChatGPT)' }));
   const list = items => h('ul', { class: 'list' }, items.map(t => h('li', { text: t })));
   const table = (head, rows) => h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', null, h('tr', null, head.map(t => h('th', { text: t })))), h('tbody', null, rows.map(r => h('tr', null, r.map(t => h('td', { text: t })))))));
   const two = (a, b) => h('div', { class: 'two' }, a, b);
@@ -129,7 +136,7 @@ const App = (() => {
         h('div', { class: 'seg noprint' },
           p.um && p.um.length ? h('button', { type: 'button', 'aria-pressed': String(state.um), text: '읽는 소리', onclick: () => { state.um = !state.um; draw(); } }) : null,
           h('button', { type: 'button', 'aria-pressed': String(state.tr), text: '풀이', onclick: () => { state.tr = !state.tr; draw(); } })),
-        state.tr && h('p', { class: 'tr' }, p.tr.map((l, i) => [i ? h('br') : null, l])),
+        state.tr && h('p', { class: 'tr' }, p.tr.map(l => h('span', { text: l }))),
         state.tr && p.notes && p.notes.length ? list(p.notes) : null,
         state.tr && h('p', { class: 'src', text: o.src || '풀이: 이성혜 박사 자문 자료' }));
     };
@@ -192,16 +199,16 @@ const App = (() => {
       const L = CFG.lessons.find(l => hash === '#/' + l.id);
       if (L) {
         on = L.id;
-        nodes = [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: L.id + '차시 · ' + L.han + ' ' + L.name }), h('h2', { text: L.title }), h('p', { class: 'goal', text: L.goal })), ...L.render().filter(Boolean)];
+        nodes = [h('div', { class: 'lead' + (L.img ? ' pic' : '') + (L.flip ? ' flip' : '') }, L.img && h('picture', null, L.th && L.th !== L.img && h('source', { media: '(max-width:720px)', srcset: L.th }), h('img', { class: 'bg', src: L.img, alt: '', style: L.pos ? 'object-position:' + L.pos : null })), h('div', { class: 'tx' }, h('p', { class: 'eyebrow', text: L.id + '차시 · ' + L.han + ' ' + L.name }), h('h2', { text: L.title }), h('p', { class: 'goal', text: L.goal }), L.img && h('p', { class: 'cap', text: '상상해서 그린 그림(ChatGPT)' }))), ...L.render().filter(Boolean)];
       } else if (hash.startsWith('#/a/') && CFG.single && (nodes = CFG.single(hash.slice(4)))) { /* 활동 하나만 */ }
       else nodes = CFG.home();
     }
     set(nav, ...CFG.lessons.map(l => h('a', { href: '#/' + l.id, class: on === l.id ? 'on' : '', 'aria-current': on === l.id ? 'page' : null }, h('i', { text: l.han }), l.id + '차시 ' + l.name)));
     let armed = false;
     const reset = h('button', { type: 'button', class: 'btn ghost sm', text: '적은 것 모두 지우기', onclick: () => { if (!armed) { armed = true; reset.textContent = '한 번 더 누르면 지워짐'; setTimeout(() => { armed = false; reset.textContent = '적은 것 모두 지우기'; }, 4000); } else { store.clear(); armed = false; render(true); } } });
-    set(main, ...nodes, h('div', { class: 'foot' }, h('span', { text: (CFG.footNote || '적은 내용은 이 기기에만 저장됨') + ' · 이름과 얼굴 사진은 적지 않기 · 그림은 상상해서 그린 것(ChatGPT)' }),
+    set(main, ...nodes, h('div', { class: 'orn', 'aria-hidden': 'true' }), h('div', { class: 'foot' }, h('span', { text: (CFG.footNote || '적은 내용은 이 기기에만 저장됨') + ' · 이름과 얼굴 사진은 적지 않기 · 그림은 상상해서 그린 것(ChatGPT)' }),
       h('div', { class: 'rowbtn' }, h('button', { type: 'button', class: 'btn ghost sm', text: '인쇄 · PDF 저장', onclick: () => window.print() }), reset)));
-    const cur = nav.querySelector('.on'); if (!keep && cur) nav.scrollLeft = Math.max(0, cur.offsetLeft - 16);
+    const cur = nav.querySelector('.on'); if (!keep && cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);
     if (!keep) window.scrollTo(0, 0);
     document.title = (on ? on + '차시 · ' : '') + CFG.title;
   }
@@ -215,9 +222,12 @@ const App = (() => {
     render();
   }
   const home = (o) => () => [
-    h('div', { class: 'hero' }, h('img', { src: o.img, alt: o.alt }), h('div', { class: 'panel' }, h('p', { class: 'eyebrow', text: o.eyebrow }), h('h1', { text: CFG.title }), h('p', { text: o.sub }))),
-    h('div', { class: 'steps' }, CFG.lessons.map(l => h('a', { class: 'step', href: '#/' + l.id }, h('span', { class: 'gz', text: l.han }), h('span', null, h('b', { text: l.id + '차시 ' + l.name }), h('span', { text: l.title }))))),
+    h('div', { class: 'hero' + (o.side === 'right' ? ' right' : '') }, h('img', { src: o.img, alt: o.alt, style: o.pos ? 'object-position:' + o.pos : null }),
+      h('div', { class: 'panel' }, h('p', { class: 'eyebrow', text: o.eyebrow }), h('h1', { text: CFG.title }), h('p', { class: 'sub', text: o.sub }), o.cap && h('p', { class: 'cap', text: o.cap }), h('a', { class: 'btn go', href: '#/' + CFG.lessons[0].id, text: CFG.lessons[0].id + '차시부터 시작 →' }))),
+    h('div', { class: 'steps', style: '--cols:' + (CFG.lessons.length === 5 ? 5 : 3) }, CFG.lessons.map(l => h('a', { class: 'step' + (l.img ? '' : ' plain'), href: '#/' + l.id },
+      l.img && h('img', { class: 'th', src: l.th || l.img, alt: '', loading: 'lazy', style: l.pos && (l.th || l.img) === l.img ? 'object-position:' + l.pos : null }), h('span', { class: 'gz', text: l.han }),
+      h('span', { class: 'tx' }, h('small', { text: l.id + '차시' }), h('b', { text: l.name }), h('span', { text: l.title }))))),
     o.extra || null];
 
-  return { start, home, store, h, set, block, note, ask, cards, guide, fold, fig, list, table, two, reveal, field, choice, checks, sorter, rows, filled, poem, pager, share, paper, sharePanel, rerender: () => render(true) };
+  return { start, home, store, h, set, meta, art, block, note, ask, cards, guide, fold, fig, list, table, two, reveal, field, choice, checks, sorter, rows, filled, poem, pager, share, paper, sharePanel, rerender: () => render(true) };
 })();
