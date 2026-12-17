@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뭉클 역사 수업 웹앱</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Nanum+Myeongjo:wght@700;800&display=swap">
+<link rel="stylesheet" href="shared/core.css">
+</head>
+<body>
+<main class="wrap">
+<div class="lead"><p class="eyebrow">디지털 교육콘텐츠 교사연구협회 뭉클 · 2026 역사 교사학습공동체</p><h2>역사 수업 웹앱</h2></div>
+<form class="block" id="go" style="max-width:520px">
+<header><h3>반 코드로 들어가기</h3></header>
+<label class="f"><span>선생님이 알려 준 여섯 글자</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-size:24px;letter-spacing:4px;text-transform:uppercase"></label>
+<p class="msg" id="msg" role="status" hidden></p>
+<div class="rowbtn"><button class="btn" type="submit">들어가기</button></div>
+</form>
+<div class="steps">
+<a class="step" href="yeohang/"><span class="gz">閭</span><span><b>여항인의 발자국</b><span>지정과제 · 1~6차시 · 5~6학년 사회</span></span></a>
+<a class="step" href="literacy/" style="--accent:#24567A"><span class="gz">見</span><span><b>역사 콘텐츠 따져 보기</b><span>자유과제 · 1~5차시 · 모든 활동 보기</span></span></a>
+</div>
+<p class="note" style="margin-top:16px">학생이 적은 내용은 각 기기에만 저장됨 · 반 코드는 선생님이 고른 활동을 불러오는 데만 씀</p>
+<p class="note" style="margin-top:8px"><a href="teacher/">선생님 화면</a> · <a href="admin/">관리자 설정</a></p>
+</main>
+<script src="shared/api.js"></script>
+<script>
+document.getElementById('go').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = document.getElementById('msg'), code = document.getElementById('code').value.trim().toUpperCase();
+  const say = t => { msg.hidden = false; msg.textContent = t; };
+  if (!/^[A-Z0-9]{6}$/.test(code)) return say('반 코드는 여섯 글자입니다.');
+  try { const c = await Api.get('/class/' + code); location.href = (c.course === 'yeohang' ? 'yeohang/' : 'literacy/') + '?c=' + c.code; } catch (err) { say(err.message); }
+});
+</script>
+</body>
+</html>
