@@ -9,19 +9,26 @@
 </head>
 <body>
 <main class="wrap">
-<div class="lead"><p class="eyebrow">디지털 교육콘텐츠 교사연구협회 뭉클 · 2026 역사 교사학습공동체</p><h2>역사 수업 웹앱</h2></div>
-<form class="block" id="go" style="max-width:520px">
-<header><h3>반 코드로 들어가기</h3></header>
-<label class="f"><span>선생님이 알려 준 여섯 글자</span><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-size:24px;letter-spacing:4px;text-transform:uppercase"></label>
+<section class="gate">
+<img src="shared/img/home_hero.jpg" alt="옛 김해 읍성 마을이 펼쳐진 책을 돋보기로 들여다보는 초등학생 두 명을 그린 그림">
+<div class="panel">
+<p class="eyebrow">디지털 교육콘텐츠 교사연구협회 뭉클 · 2026 역사 교사학습공동체</p>
+<h1>역사 수업 웹앱</h1>
+<form id="go" class="f">
+<span>반 코드로 들어가기 · 선생님이 알려 준 여섯 글자</span>
+<div class="codebox"><input type="text" id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="반 코드 여섯 글자"><button class="btn" type="submit">들어가기</button></div>
 <p class="msg" id="msg" role="status" hidden></p>
-<div class="rowbtn"><button class="btn" type="submit">들어가기</button></div>
 </form>
-<div class="steps">
-<a class="step" href="yeohang/"><span class="gz">閭</span><span><b>여항인의 발자국</b><span>지정과제 · 1~6차시 · 5~6학년 사회</span></span></a>
-<a class="step" href="literacy/" style="--accent:#24567A"><span class="gz">見</span><span><b>역사 콘텐츠 따져 보기</b><span>자유과제 · 1~5차시 · 모든 활동 보기</span></span></a>
+<p class="note">반 코드가 없으면 아래에서 과제를 골라 모든 활동 보기</p>
 </div>
-<p class="note" style="margin-top:16px">학생이 적은 내용은 각 기기에 저장됨 · 함께 하는 활동에 올린 것만 서버에 남음(모둠 이름으로, 선생님이 지울 때까지)</p>
-<p class="note" style="margin-top:8px"><a href="teacher/">선생님 화면</a> · <a href="admin/">관리자 설정</a></p>
+</section>
+<div class="courses">
+<a class="course" href="yeohang/"><img src="yeohang/img/old_street.jpg" alt="" loading="lazy"><span class="gz">閭</span><span class="tx"><small>지정과제 · 5~6학년 사회</small><b>여항인의 발자국</b><span>김해의 보통 사람을 찾아 기록하기 · 1~6차시</span></span></a>
+<a class="course" href="literacy/" style="--accent:#24567A"><img src="literacy/img/j0_compare_desk.jpg" alt="" loading="lazy"><span class="gz">見</span><span class="tx"><small>자유과제 · 5~6학년 국어 · 사회</small><b>역사 콘텐츠 따져 보기</b><span>AI 시대 역사 리터러시 · 1~5차시</span></span></a>
+</div>
+<div class="linkrow"><a class="btn ghost sm" href="teacher/">선생님 화면</a><a class="btn ghost sm" href="admin/">관리자 설정</a></div>
+<div class="orn" aria-hidden="true"></div>
+<p class="note" style="margin:14px 0 40px;text-align:center">학생이 적은 내용은 각 기기에 저장됨 · 함께 하는 활동에 올린 것만 서버에 남음(모둠 이름으로, 선생님이 지울 때까지) · 그림은 상상해서 그린 것(ChatGPT)</p>
 </main>
 <script src="shared/api.js"></script>
 <script>
