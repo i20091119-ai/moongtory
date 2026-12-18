@@ -50,7 +50,7 @@ const App = (() => {
   const guide = t => h('details', { class: 'guide' }, h('summary', { text: '선생님 안내' }), [].concat(t).map(x => h('p', { text: x })));
   const fold = (title, ...kids) => h('details', { class: 'fold' }, h('summary', { text: title }), kids);
   const fig = (src, alt, cap, map) => h('figure', { class: 'fig' + (map ? ' map' : '') }, h('img', { src, alt, loading: 'lazy' }), cap && h('figcaption', { text: cap }));
-  const art = (src, alt) => h('figure', { class: 'art' }, h('img', { src, alt, loading: 'lazy' }), h('figcaption', { text: '상상해서 그린 그림(ChatGPT)' }));
+  const art = (src, alt, tall) => h('figure', { class: 'art' + (tall ? ' tall' : '') }, h('img', { src, alt, loading: 'lazy' }), h('figcaption', { text: '상상해서 그린 그림(ChatGPT)' }));
   const list = items => h('ul', { class: 'list' }, items.map(t => h('li', { text: t })));
   const table = (head, rows) => h('div', { class: 'scroll' }, h('table', { class: 't' }, h('thead', null, h('tr', null, head.map(t => h('th', { text: t })))), h('tbody', null, rows.map(r => h('tr', null, r.map(t => h('td', { text: t })))))));
   const two = (a, b) => h('div', { class: 'two' }, a, b);

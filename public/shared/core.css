@@ -92,6 +92,7 @@ img{max-width:100%;display:block;}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;}
 .fig img{width:100%;border-radius:12px;aspect-ratio:3/2;object-fit:cover;background:var(--paper2);}
 .art img{width:100%;aspect-ratio:3/1;object-fit:cover;border-radius:14px;border:2px solid var(--line);background:var(--paper2);}
+.art.tall img{aspect-ratio:2.1/1;}
 .art figcaption{font-size:12px;color:var(--soft);margin-top:4px;text-align:right;}
 .fig.map img{aspect-ratio:auto;object-fit:contain;}
 .fig figcaption{font-size:13px;color:var(--soft);margin-top:4px;}
@@ -164,7 +165,8 @@ details.fold>*:not(summary){margin-top:10px;}
 .rows td.x{width:44px;}
 .rows td.x button{width:40px;height:44px;border:0;background:transparent;color:var(--soft);cursor:pointer;font-size:20px;}
 .bars{display:flex;flex-direction:column;gap:6px;}
-.bar{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:15px;}
+.bar span{min-width:96px;}
+.bar{display:grid;grid-template-columns:fit-content(42%) 1fr 40px;gap:8px;align-items:center;font-size:15px;}
 .bar i{display:block;height:18px;background:var(--accent);border-radius:4px;min-width:2px;}
 
 /* 결과 카드 */
@@ -213,6 +215,7 @@ body[data-app=yeohang] .orn{height:16px;width:min(300px,60%);-webkit-mask-image:
  .block>header{column-gap:12px;}
  .cards{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;}
  .art img{aspect-ratio:2.3/1;}
+ .art.tall img{aspect-ratio:1.75/1;}
  .news{grid-template-columns:1fr 1fr;gap:8px;}
  .news .n{padding:10px;}
  .news .n p{font-size:14px;}
