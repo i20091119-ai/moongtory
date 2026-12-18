@@ -97,7 +97,7 @@
 
   // ---------- 함께 하는 활동 살피기(숨기기 · 지우기)
   const tryJson = (t, d) => { try { return JSON.parse(t); } catch (e) { return d; } };
-  const liveText = it => it.kind === 'text' ? it.body : it.kind === 'choice' ? (Number(it.body) + 1) + '번 고름' : it.kind === 'score' ? it.body + '점'
+  const liveText = it => it.kind === 'text' ? it.body : it.kind === 'choice' ? ((((SETS.literacy.acts.find(x => x.id === it.act) || {}).opts || [])[Number(it.body)]) || (Number(it.body) + 1) + '번') + ' 고름' : it.kind === 'score' ? it.body + '점'
     : it.kind === 'log' ? tryJson(it.body, []).map(x => x.w).join(' · ') : (d => [d.t].concat((d.parts || []).map(p => p.k + ': ' + p.v)).join(' / '))(tryJson(it.body, {}));
   function livePanel(c) {
     const out = h('div', { style: 'display:flex;flex-direction:column;gap:12px' }), msg = msgBox();
