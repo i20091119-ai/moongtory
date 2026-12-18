@@ -22,7 +22,7 @@ window.LIT_ACTS = [
   { id: 'l2-card', l: 2, t: '출처 카드 인쇄', min: 5, needs: ['l2-four'] },
   { id: 'l3-term', l: 3, t: 'AI 환각 낱말 카드', min: 3 },
   { id: 'l3-c1', l: 3, t: '사례 1 두 해설', core: 1, min: 7 },
-  { id: 'l3-vote', l: 3, t: '사례 1 우리 반 손들기', min: 3, needs: ['l3-c1'], live: 1 },
+  { id: 'l3-vote', l: 3, t: '사례 1 우리 반 손들기', min: 3, needs: ['l3-c1'], live: 1, opts: ['가(1932년)가 맞음', '나(1938년)가 맞음', '둘 다 맞을 수는 없음 · 아직 모름'] },
   { id: 'l3-c2', l: 3, t: '사례 2 분산성', min: 7 },
   { id: 'l3-c3', l: 3, t: '사례 3 AI 그림 뜯어보기', core: 1, min: 8 },
   { id: 'l3-c4', l: 3, t: '사례 4 확인 순서', min: 5 },
