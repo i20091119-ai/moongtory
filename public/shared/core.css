@@ -164,9 +164,9 @@ details.fold>*:not(summary){margin-top:10px;}
 .rows td{padding:4px;vertical-align:top;}
 .rows td.x{width:44px;}
 .rows td.x button{width:40px;height:44px;border:0;background:transparent;color:var(--soft);cursor:pointer;font-size:20px;}
-.bars{display:flex;flex-direction:column;gap:6px;}
+.bars{display:grid;grid-template-columns:fit-content(42%) 1fr 40px;gap:8px 10px;align-items:center;font-size:15px;}
+.bar{display:contents;}
 .bar span{min-width:96px;}
-.bar{display:grid;grid-template-columns:fit-content(42%) 1fr 40px;gap:8px;align-items:center;font-size:15px;}
 .bar i{display:block;height:18px;background:var(--accent);border-radius:4px;min-width:2px;}
 
 /* 결과 카드 */
