@@ -2,7 +2,9 @@
 
 디지털 교육콘텐츠 교사연구협회 뭉클의 2026 역사 교사학습공동체 수업 웹앱.
 
-주소: https://moongtory.gnmc-swteacher.workers.dev
+주소: https://moongtory.pages.dev (Cloudflare Pages · 기관망에서도 열림) · https://moongtory.gnmc-swteacher.workers.dev (Workers · 일부 기관망에서 막힘)
+
+두 주소는 같은 저장소와 같은 D1을 쓴다. main에 올리면 둘 다 다시 게시된다. Pages 쪽은 빌드할 때 `src/worker.js`를 `public/_worker.js`로 묶고 `/api/*`만 그쪽으로 보낸다(빌드 명령은 Pages 프로젝트 설정에 있음). 정해진 시간 청소(cron)는 Workers 쪽에서만 돈다.
 
 - 지정과제 「여항인의 발자국」 1~6차시 (`/yeohang/`) · 활동 32개(뼈대 19 · 선택 13) 가운데 선생님이 고른 것만 열림 · 6차시 여항인 기록관(올린 전의 짧은 주소 → NFC 태그 · QR)
 - 자유과제 「역사 콘텐츠 따져 보기」 1~5차시 (`/literacy/`) · 활동 36개(뼈대 13 · 선택 23, 그 가운데 함께 하는 활동 6)
@@ -58,7 +60,7 @@ Cloudflare 쪽 설정(Workers → moongtory → 설정 → 변수 및 비밀):
 
 1. Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID
 2. 애플리케이션 유형: 웹 애플리케이션
-3. 승인된 자바스크립트 원본: `https://moongtory.gnmc-swteacher.workers.dev`
+3. 승인된 자바스크립트 원본: `https://moongtory.pages.dev` 와 `https://moongtory.gnmc-swteacher.workers.dev` (둘 다)
 4. 만들어진 클라이언트 ID를 `GOOGLE_CLIENT_ID`에 넣는다. 클라이언트 보안 비밀번호는 쓰지 않는다.
 
 ### 그림
