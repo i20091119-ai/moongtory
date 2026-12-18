@@ -226,7 +226,18 @@
   // 차시 함수가 돌려준 블록을 활동 목록과 차례대로 짝지어, 고른 활동만 보여 준다.
   const RENDER = { 1: L1, 2: L2, 3: L3, 4: L4, 5: L5, 6: L6 };
   const blocksOf = l => { const acts = ACTS.filter(a => a.l === l), bs = RENDER[l](); if (bs.length !== acts.length) throw new Error(l + '차시 블록 수와 활동 목록이 다름'); return bs.map((b, i) => ({ a: acts[i], b })); };
-  const tag = ({ a, b }) => { b.querySelector('header').append(App.meta(a)); return b; };
+  // 활동 머리 그림(ChatGPT로 그린 상상화) · 셋째 값이 1이면 키가 큰 그림
+  const ART = {
+    'y1-term': ['ya_gate', '마을 문과 돌담 골목을 물동이를 인 여인, 지게를 진 남자, 아이들이 지나는 상상화'],
+    'y2-four': ['ya_source', '낮은 책상 위에 펼친 옛 책, 시 한 장, 붓과 벼루, 돋보기가 놓인 그림'],
+    'y3-rank': ['ya_rank', '갓을 쓰고 책을 든 사람, 장부를 든 사람, 호미를 든 농부, 가야금을 든 여성이 나란히 선 상상화', 1],
+    'y4-source': ['ya_people', '강가 마을에서 빨래하는 사람, 그물 던지는 어부, 생선 장수, 물레 잣는 사람, 소금 수레를 미는 사람, 나무꾼을 그린 상상화'],
+    'y5-intro': ['ya_record', '펼친 옛 책에서 걸어 나온 나무꾼과 사람들이 오른쪽으로 갈수록 흐려지는 상상화'],
+    'y6-fill': ['ya_clay', '네모 판의 칸에 이쑤시개로 색 종이찰흙을 채우는 두 손을 그린 그림'],
+    'y-archive': ['ya_tap', '옛 지도 위에 세운 작은 판 다섯 개에 태블릿을 가까이 대는 손을 그린 그림'],
+    'y6-end': ['ya_path', '옛 마을 성문에서 이어진 발자국 길 끝에서 뒤돌아보는 요즘 아이 둘을 그린 그림']
+  };
+  const tag = ({ a, b }) => { const hd = b.querySelector('header'); hd.append(App.meta(a)); if (ART[a.id]) hd.after(App.art('img/' + ART[a.id][0] + '.jpg', ART[a.id][1], ART[a.id][2])); return b; };
   const lessonRender = l => () => blocksOf(l).filter(x => chosen.has(x.a.id)).map(tag);
 
   App.start({
