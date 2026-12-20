@@ -3,7 +3,7 @@
 window.LIT_LESSONS = [
   { id: 1, han: '閭', name: '들여다보기', title: '내가 본 역사 콘텐츠', goal: '내가 본 역사 이야기는 어디에서 왔을까', img: 'img/l1_watch.jpg', th: 'img/th_l1.jpg' },
   { id: 2, han: '巷', name: '들춰내기', title: '출처 캐기', goal: '출처를 캐어 사료와 콘텐츠를 나누어 봅시다', img: 'img/l2_trace.jpg', th: 'img/th_l2.jpg' },
-  { id: 3, han: '見', name: '견주어 보기', title: '사료 · 해설 · AI 답변', goal: '사료 · 해설 · AI 답변을 견주어 봅시다', img: 'img/l3_three.jpg', th: 'img/th_l3.jpg' },
+  { id: 3, han: '見', name: '견주어 보기', title: '사료 · 해설 · AI 답변, 측면 읽기', goal: '자료를 견주고, 새 탭을 열어 확인해 봅시다', img: 'img/l3_three.jpg', th: 'img/th_l3.jpg' },
   { id: 4, han: '聞', name: '묻고 따지기', title: '왜 다르게 말할까', goal: '왜 다르게 말하는지 묻고 따져 봅시다', img: 'img/l4_debate.jpg', th: 'img/th_l4.jpg' },
   { id: 5, han: '誌', name: '기록하여 남기기', title: '검증 가이드와 카드 뉴스', goal: '검증 가이드와 카드 뉴스를 만들어 남겨 봅시다', img: 'img/l5_cardnews.jpg', th: 'img/th_l5.jpg' }
 ];
@@ -21,9 +21,10 @@ window.LIT_ACTS = [
   { id: 'l2-mine', l: 2, t: '내 일지 갈래 넣기', min: 6, needs: ['l1-log'] },
   { id: 'l2-card', l: 2, t: '출처 카드 인쇄', min: 5, needs: ['l2-four'] },
   { id: 'l3-term', l: 3, t: 'AI 환각 낱말 카드', min: 3 },
-  { id: 'l3-c1', l: 3, t: '사례 1 두 해설', core: 1, min: 7 },
+  { id: 'l3-c1', l: 3, t: '사례 1 두 해설', core: 1, min: 5 },
+  { id: 'l3-side', l: 3, t: '측면 읽기 · 새 탭 열기', core: 1, min: 10, needs: ['l3-c1'] },
   { id: 'l3-vote', l: 3, t: '사례 1 우리 반 손들기', min: 3, needs: ['l3-c1'], live: 1, opts: ['가(1932년)가 맞음', '나(1938년)가 맞음', '둘 다 맞을 수는 없음 · 아직 모름'] },
-  { id: 'l3-c2', l: 3, t: '사례 2 분산성', min: 7 },
+  { id: 'l3-c2', l: 3, t: '사례 2 분산성 측면 읽기', min: 7 },
   { id: 'l3-c3', l: 3, t: '사례 3 AI 그림 뜯어보기', core: 1, min: 8 },
   { id: 'l3-c4', l: 3, t: '사례 4 확인 순서', min: 5 },
   { id: 'l3-ai', l: 3, t: 'AI에게 묻기 기록', min: 8, needs: ['l3-c1'] },
