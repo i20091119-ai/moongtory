@@ -186,7 +186,7 @@
       block('정리', '전 읽어 주기',
         checks('l5.check', ['시에서 찾은 말(○ 문장)이 있음', '짐작한 문장에 △ 를 붙였음', '논평에 내 생각이 있음']),
         note('다음 시간 · 기록한 사람을 만들어 남기기'),
-        guide('근거 모으기 10분, 전 쓰기 15분, 표시하기 5분으로 나눕니다. 짐작도 쓸 수 있으며 표시만 하면 됩니다. 「백이열전」 문장과 교사 보기 글은 4차 자문에서 감수를 받을 예정입니다.'))
+        guide('근거 모으기 10분, 전 쓰기 15분, 표시하기 5분으로 나눕니다. 짐작도 쓸 수 있으며 표시만 하면 됩니다. 「백이열전」 문장과 교사 보기 글은 연구회가 쓴 것으로 전문가 감수를 받지 않았습니다.'))
     ];
   };
 
@@ -246,7 +246,8 @@
     footNote: '적은 내용은 이 기기에 저장됨 · 기록관에 올린 전만 서버에 남음(선생님이 지울 때까지)',
     viewNote: '초등학생이 강담운의 한시 「금릉잡시」를 읽고 쓴 전(傳)입니다. ○는 시에서 확인한 말, △는 짐작한 말입니다.',
     single: id => { const a = ACTS.find(x => x.id === id); if (!a) return null; const b = blocksOf(a.l).find(x => x.a.id === id); return [h('div', { class: 'lead' }, h('p', { class: 'eyebrow', text: a.l + '차시 · ' + LESSONS[a.l - 1].han + ' ' + LESSONS[a.l - 1].name }), h('h2', { text: a.t })), tag(b)]; },
-    home: App.home({ img: D.street, pos: 'center 70%', alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어\u00a0보기 – 묻고\u00a0따지기 – 기록하여\u00a0남기기', cap: '배경은 상상해서 그린 그림(ChatGPT)' }),
+    home: App.home({ img: D.street, pos: 'center 70%', alt: '성문과 기와집, 초가집, 장터가 있는 옛 김해 거리 상상화', eyebrow: cls ? cls.title + ' · 우리 반 수업' : '여항 5단 · 6차시', sub: '들여다보기 – 들춰내기 – 견주어\u00a0보기 – 묻고\u00a0따지기 – 기록하여\u00a0남기기', cap: '배경은 상상해서 그린 그림(ChatGPT)',
+      extra: location.protocol === 'file:' ? null : h('div', { class: 'linkrow noprint' }, h('a', { class: 'btn ghost sm', href: '../files/yeohang-worksheets.pdf', download: 'yeohang-worksheets-1-6.pdf', text: '활동지·자료 PDF 내려받기(1~6차시 · 활동지는 차시마다 1장)' })) }),
     lessons: LESSONS.map(L => Object.assign({}, L, { render: lessonRender(L.id) }))
   });
 })();
